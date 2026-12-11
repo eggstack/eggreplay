@@ -1,6 +1,6 @@
 # M022A — Advisory and Yank Baseline
 
-Status: implemented
+Status: closed
 Depends on: none
 
 ## Objective
