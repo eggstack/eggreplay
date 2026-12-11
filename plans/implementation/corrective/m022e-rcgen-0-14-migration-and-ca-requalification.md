@@ -1,6 +1,6 @@
 # M022E — rcgen 0.14 Migration and CA Re-qualification
 
-Status: implemented
+Status: closed
 Depends on: M022D
 
 ## Objective

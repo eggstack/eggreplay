@@ -1,6 +1,6 @@
 # M022F — Declared-Revision Drift Guard
 
-Status: implemented
+Status: closed
 Depends on: M022D (its reconciled table is the guard's source of truth)
 
 ## Objective

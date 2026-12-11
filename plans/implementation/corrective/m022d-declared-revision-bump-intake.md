@@ -1,6 +1,6 @@
 # M022D — Declared-Revision Bump Intake
 
-Status: implemented
+Status: closed
 Depends on: M022A, M022B
 
 ## Objective
