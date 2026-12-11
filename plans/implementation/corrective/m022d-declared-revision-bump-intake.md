@@ -1,6 +1,6 @@
 # M022D — Declared-Revision Bump Intake
 
-Status: blocked
+Status: implemented
 Depends on: M022A, M022B
 
 ## Objective
@@ -27,7 +27,7 @@ declared revision and still a transport change.
 
 | Artifact | Current | Proposed | From | Kind |
 |---|---:|---:|---|---|
-| `eggfetch-core` | `0.2.2` (caret) | `0.3.0` | #8 | delegated outbound client |
+| `eggfetch-core` | `0.2.2` (caret) | `0.3.0` — **blocked** | #8 | delegated outbound client |
 | `eggserve-primitives` | `=0.2.2` | `=0.2.3` | #11 | inbound serving primitives |
 | `eggress-outbound` | `=1.0.11` | `=1.0.12` | #11 | raw route establishment |
 | `rustls` | `=0.23.46` | `=0.23.48` | #11 | TLS |
@@ -41,6 +41,29 @@ declared revision and still a transport change.
 `tower` do not move. #11 leaves them alone, so the inbound serving and TLS
 facades do not move with the bumps above — say that explicitly in the change,
 because a reader will assume they did.
+
+## Recorded blocker — `eggfetch-core` 0.3.0
+
+The adoption of #8 is blocked, and the condition is upstream rather than local.
+Every `eggress-protocol-http` release requires the CONNECT seam at `^0.2.0`:
+
+| `eggress-protocol-http` | `eggfetch-http-connect` requirement |
+|---|---|
+| 1.0.10 | `0.2.0` |
+| 1.0.11 | `0.2.0` |
+| 1.0.12 | `0.2.0` |
+| 1.0.13 | `0.2.0` |
+
+`eggfetch-core 0.3.0` requires `eggfetch-http-connect 0.3.0`, so adopting it
+puts two versions of the seam in the `--all-features` graph — exactly the fork
+Track C rules out. `eggress 1.0.13` is the newest release and still pins
+`0.2`. The requirement is `0.2.0`, not the `0.2.2` this plan predicted;
+either way `0.3` is outside it.
+
+Recorded condition: `eggfetch-core` stays at `0.2.2` until an
+`eggress-protocol-http` release admits `eggfetch-http-connect ^0.3`. Owner:
+maintainers. Remove this record when that release exists and the adoption is
+re-proposed. #8 is closed with a pointer to this record rather than merged.
 
 ## Track A — the `rustls` provider decision
 

@@ -1,6 +1,6 @@
 # M022E — rcgen 0.14 Migration and CA Re-qualification
 
-Status: blocked
+Status: ready
 Depends on: M022D
 
 ## Objective

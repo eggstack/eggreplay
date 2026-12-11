@@ -1,6 +1,6 @@
 # M022B — Regression Gate Integrity
 
-Status: ready
+Status: implemented
 Depends on: none
 
 ## Objective
