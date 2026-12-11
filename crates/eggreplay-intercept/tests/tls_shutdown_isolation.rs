@@ -44,7 +44,9 @@ fn make_identity() -> TlsIdentity {
         .expect("test identity generates");
     TlsIdentity {
         cert_der: CertificateDer::from(generated.cert.der().to_vec()),
-        key_der: PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(generated.key_pair.serialize_der())),
+        key_der: PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            generated.signing_key.serialize_der(),
+        )),
     }
 }
 

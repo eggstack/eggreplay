@@ -185,7 +185,7 @@ fn make_origin_cert() -> OriginCert {
     OriginCert {
         cert_der: generated.cert.der().to_vec(),
         cert_pem: generated.cert.pem(),
-        key_der: generated.key_pair.serialize_der(),
+        key_der: generated.signing_key.serialize_der(),
     }
 }
 

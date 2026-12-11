@@ -357,7 +357,7 @@ impl LeafIssuer {
     ) -> Result<LeafCertificate, LeafError> {
         let san = match target {
             NormalizedHost::Dns(name) => {
-                let dns = rcgen::Ia5String::try_from(name.as_str())
+                let dns = rcgen::string::Ia5String::try_from(name.as_str())
                     .map_err(|_| LeafError::InvalidTarget)?;
                 rcgen::SanType::DnsName(dns)
             }
@@ -379,9 +379,9 @@ impl LeafIssuer {
         params.key_usages = vec![rcgen::KeyUsagePurpose::DigitalSignature];
         params.extended_key_usages = vec![rcgen::ExtendedKeyUsagePurpose::ServerAuth];
         params.use_authority_key_identifier_extension = true;
-        let (issuer, ca_key) = self.ca.signing_keys();
+        let issuer = self.ca.signing_keys();
         let cert = params
-            .signed_by(&leaf_key, issuer, ca_key)
+            .signed_by(&leaf_key, issuer)
             .map_err(|_| LeafError::Signing)?;
         let cert_der: &[u8] = cert.der();
         Ok(LeafCertificate {
@@ -613,6 +613,48 @@ mod tests {
             verify_name(&verifier_b, leaf.cert_der(), "lonely.test").is_err(),
             "unrelated CA must not verify the leaf"
         );
+    }
+
+    /// Rotation mints a distinct identity: the rotated CA issues leaves
+    /// that verify under it, and neither identity verifies the other's.
+    ///
+    /// `eggreplay ca rotate --new-dir` creates the new identity and leaves
+    /// the old directory in place, so the round trip is two authorities
+    /// rather than a key swap inside one directory.
+    #[tokio::test]
+    async fn rotation_issues_under_the_new_identity_and_not_the_old() {
+        let root = tempfile::TempDir::new().expect("temp root");
+        let old = CaAuthority::create_new(&root.path().join("ca"), &CaOptions::default())
+            .expect("old CA");
+        let rotated = CaAuthority::create_new(&root.path().join("ca-next"), &CaOptions::default())
+            .expect("rotated CA");
+        assert_ne!(
+            old.fingerprint(),
+            rotated.fingerprint(),
+            "rotation must mint a distinct identity"
+        );
+        let old_der = old.cert_der().to_vec();
+        let rotated_der = rotated.cert_der().to_vec();
+        let old_issuer = LeafIssuer::new(old, &LeafOptions::default()).expect("old issuer");
+        let rotated_issuer = LeafIssuer::new(rotated, &LeafOptions::default()).expect("issuer");
+        let target = normalize_host("rotated.test").expect("host");
+        let old_leaf = old_issuer.issue(&target).await.expect("old leaf");
+        let rotated_leaf = rotated_issuer.issue(&target).await.expect("rotated leaf");
+        let old_verifier = verifier_for(&old_der);
+        let rotated_verifier = verifier_for(&rotated_der);
+        verify_name(&rotated_verifier, rotated_leaf.cert_der(), "rotated.test")
+            .expect("the rotated identity issues verifiable leaves");
+        assert!(
+            verify_name(&old_verifier, rotated_leaf.cert_der(), "rotated.test").is_err(),
+            "the old identity must refuse the rotated leaf"
+        );
+        assert!(
+            verify_name(&rotated_verifier, old_leaf.cert_der(), "rotated.test").is_err(),
+            "the rotated identity must refuse the old leaf"
+        );
+        // Rotation does not delete the old identity: it stays openable and
+        // inspectable until every client has stopped trusting it.
+        CaAuthority::open(&root.path().join("ca")).expect("the old CA is still openable");
     }
 
     #[tokio::test]

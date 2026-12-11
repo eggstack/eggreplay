@@ -102,7 +102,7 @@ fn test_identity(name: &str) -> TestIdentity {
     let cert_path = directory.join("server.pem");
     let key_path = directory.join("server.key");
     std::fs::write(&cert_path, certified.cert.pem()).expect("write cert pem");
-    std::fs::write(&key_path, certified.key_pair.serialize_pem()).expect("write key pem");
+    std::fs::write(&key_path, certified.signing_key.serialize_pem()).expect("write key pem");
     TestIdentity {
         cert_der: certified.cert.der().to_vec(),
         cert_path,

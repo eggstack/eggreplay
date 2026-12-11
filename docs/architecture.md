@@ -79,22 +79,29 @@ not acquire new WebSocket conversations.
 
 ## Dependency state
 
-Current declared state (root `Cargo.toml`). Every Eggstack and TLS artifact is
-pinned **exactly** except `eggfetch-core`, which is a caret range held by
-`Cargo.lock`:
+The authoritative list of declared revisions — pin form, edge, and the bump
+rule — is the table under "Declared dependency revisions" in
+[`release-process.md`](release-process.md). This section records only the role
+each one plays:
 
-| Dependency | Pin | Role |
-|---|---|---|
-| `eggfetch-core` | `0.2.2` (caret) | The only outbound client; exposes the owned `UpgradedStream` API needed for 101/CONNECT handoff. |
-| `eggserve-primitives` | `=0.2.2` | Inbound request/response primitives. |
-| `eggserve-server` | `=0.4.0` | The only server runtime; the default H1 path. |
-| `eggserve-core` | `=0.4.0` | **Optional.** The multiprotocol composition layer, admitted only by `h2-inbound`/`h2-inbound-tls` (ADR 0010). |
-| `eggress-outbound` | `=1.0.11` | `pproxy-compat` only; listener-free outbound routing. |
-| `eggnet-tls` | `=0.2.0` | TLS pairing / cert-property checks. |
-| `rcgen` | `=0.13.2` | CA and leaf generation, inside `eggreplay-intercept` only. |
+| Dependency | Role |
+|---|---|
+| `eggfetch-core` | The only outbound client; exposes the owned `UpgradedStream` API needed for 101/CONNECT handoff. |
+| `eggserve-primitives` | Inbound request/response primitives. |
+| `eggserve-server` | The only server runtime; the default H1 path. |
+| `eggserve-core` | **Optional.** The multiprotocol composition layer, admitted only by `h2-inbound`/`h2-inbound-tls` (ADR 0010). |
+| `eggress-outbound` | `pproxy-compat` only; listener-free outbound routing. |
+| `eggnet-tls` | TLS pairing / cert-property checks. |
+| `rustls`, `tokio-rustls` | TLS inside the serving and interception edges. |
+| `rcgen` | CA and leaf generation, inside `eggreplay-intercept` only. |
+| `tokio-tungstenite` | The WebSocket facade. |
+| `tonic`, `tonic-prost`, `prost`, `prost-types` | The dev-only gRPC oracle edge and the protobuf runtime. |
+| `tower` | Service utilities. |
 
-The exact pins hold while those APIs remain pre-1.0. A transport version bump
-is a plan with a closure record, not a `cargo update`.
+Pins are not restated here: a second copy of them is a copy that drifts, which
+is how this section came to disagree with the manifest twice. The bumps hold
+while those APIs remain pre-1.0, and a transport version bump is a plan with a
+closure record, not a `cargo update`.
 
 Ordinary record/replay gateways remain `OriginOnly` with EggServe-owned policy
 and admission; the M013B interception helper opts into `OriginOrAbsolute` while

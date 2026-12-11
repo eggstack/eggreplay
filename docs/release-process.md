@@ -63,7 +63,7 @@ is the complete list: 14 exactly-pinned entries and one caret range.
 | `eggnet-tls` | `=0.2.0` | TLS identity and trust |
 | `rustls` | `=0.23.48` | TLS |
 | `tokio-rustls` | `=0.26.6` | TLS |
-| `rcgen` | `=0.13.2` | interception only |
+| `rcgen` | `=0.14.10` | interception only |
 | `tonic` | `=0.14.9` | dev edge only |
 | `tonic-prost` | `=0.14.9` | dev edge only |
 | `prost` | `=0.14.6` | protobuf runtime |

@@ -50,14 +50,13 @@ The Python binding loop is separate, from `AGENTS.md:14-17`: an isolated
 environment in `crates/eggreplay-python`, pinned tools, then `maturin develop`
 and `python -m pytest tests`.
 
-> Documentation drift, verified: `docs/architecture.md:85-86,94` still states
-> `eggserve-server 0.3.0` / `eggserve-primitives 0.2.1` / Eggress `1.0.8`,
-> while the workspace manifest pins `eggserve-server =0.4.0`,
-> `eggserve-primitives =0.2.2`, `eggress-outbound =1.0.11`
-> (`Cargo.toml:72-74`). The M015A refresh is recorded correctly in
-> `plans/004-research-and-compatibility-baseline.md:106-108` and in
-> `plans/registry.md:176-178`; the `docs/architecture.md` dependency-state
-> section is the stale copy.
+> Documentation drift, verified and now closed: `docs/architecture.md` used to
+> restate the pins, and had fallen behind twice — it named `eggserve-server
+> 0.3.0` / `eggserve-primitives 0.2.1` / Eggress `1.0.8` while the manifest
+> pinned `=0.4.0` / `=0.2.2` / `=1.0.11`. M022D removed the second copy
+> instead of chasing it: that section now records roles and points at the
+> declared-revision table in `docs/release-process.md`, and M022F's check
+> compares that table against the manifest.
 
 ---
 

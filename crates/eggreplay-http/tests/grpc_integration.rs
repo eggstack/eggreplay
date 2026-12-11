@@ -352,12 +352,12 @@ fn test_cert(name: &str) -> TestCert {
     std::fs::write(directory.join("server.pem"), certified.cert.pem()).expect("cert");
     std::fs::write(
         directory.join("server.key"),
-        certified.key_pair.serialize_pem(),
+        certified.signing_key.serialize_pem(),
     )
     .expect("key");
     TestCert {
         cert_der: certified.cert.der().to_vec(),
-        key_der: certified.key_pair.serialize_der(),
+        key_der: certified.signing_key.serialize_der(),
         ca_pem: certified.cert.pem(),
         directory,
     }
