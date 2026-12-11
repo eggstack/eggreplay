@@ -425,8 +425,7 @@ mod tests {
         roots
             .add(rustls::pki_types::CertificateDer::from(ca_der.to_vec()))
             .expect("CA root parses");
-        let provider = std::sync::Arc::new(rustls::crypto::ring::default_provider());
-        WebPkiServerVerifier::builder_with_provider(std::sync::Arc::new(roots), provider)
+        WebPkiServerVerifier::builder(std::sync::Arc::new(roots))
             .build()
             .expect("verifier builds")
     }

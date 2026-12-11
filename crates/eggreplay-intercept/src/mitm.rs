@@ -334,6 +334,20 @@ pub fn check_authority_coherence(
 /// Safe defaults, no client authentication, and ALPN limited to
 /// [`INTERCEPT_ALPN_HTTP1_1`]: `h2` is never advertised.
 ///
+/// # Crypto provider
+///
+/// This is the interception boundary's single provider selection. rustls
+/// resolves a process-wide provider from its crate features on the first
+/// builder call; this workspace disables rustls's `aws_lc_rs` default and
+/// enables `ring` only, and the graph's other TLS consumers
+/// (`eggnet-tls`, `eggserve-core`, `tokio-rustls`) also take `ring`, so
+/// exactly one provider is resolved and it is `ring`. rustls 0.23.48
+/// deprecates `crypto::ring::default_provider()` because *ring* has no
+/// post-quantum key exchange; its replacement cannot be adopted without
+/// putting two providers in one graph, so the selection stays `ring` and is
+/// made here rather than at each call site. See
+/// `docs/interception-ca-trust.md`.
+///
 /// # Errors
 ///
 /// Returns [`MitmError::ServerConfig`] when the key or chain is unusable.
@@ -342,16 +356,13 @@ pub fn build_intercept_server_config(
     ca_der: &[u8],
 ) -> Result<Arc<rustls::ServerConfig>, MitmError> {
     use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
     let chain = vec![
         CertificateDer::from(leaf.cert_der().to_vec()),
         CertificateDer::from(ca_der.to_vec()),
     ];
     let key_der = leaf.key_pair().serialize_der();
     let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key_der));
-    let mut config = rustls::ServerConfig::builder_with_provider(provider)
-        .with_safe_default_protocol_versions()
-        .map_err(|_| MitmError::ServerConfig)?
+    let mut config = rustls::ServerConfig::builder()
         .with_no_client_auth()
         .with_single_cert(chain, key)
         .map_err(|_| MitmError::ServerConfig)?;

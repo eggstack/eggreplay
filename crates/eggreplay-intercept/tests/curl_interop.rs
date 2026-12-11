@@ -191,11 +191,8 @@ fn make_origin_cert() -> OriginCert {
 
 async fn start_tls_origin(cert: OriginCert) -> (u16, tokio::task::JoinHandle<()>) {
     use rustls::pki_types::CertificateDer;
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
     let server_tls = Arc::new(
-        rustls::ServerConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .unwrap()
+        rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
                 vec![CertificateDer::from(cert.cert_der)],

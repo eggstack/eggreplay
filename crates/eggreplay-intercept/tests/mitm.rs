@@ -217,11 +217,8 @@ async fn start_tls_origin(
     Arc<Mutex<Vec<CapturedRequest>>>,
     tokio::task::JoinHandle<()>,
 ) {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
     let server_tls = Arc::new(
-        rustls::ServerConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .unwrap()
+        rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
                 vec![CertificateDer::from(cert.cert_der)],
@@ -489,11 +486,15 @@ struct TlsClientOptions<'a> {
 }
 
 fn client_tls_config(ca_der: &[u8], options: &TlsClientOptions<'_>) -> Arc<rustls::ClientConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
+    let builder = rustls::ClientConfig::builder();
     let mut config = if options.danger_no_verify {
-        rustls::ClientConfig::builder_with_provider(provider.clone())
-            .with_safe_default_protocol_versions()
-            .unwrap()
+        // `builder()` resolves and installs the process provider; the
+        // accept-anything verifier needs that same provider to check
+        // handshake signatures.
+        let provider = rustls::crypto::CryptoProvider::get_default()
+            .expect("the builder installs the process provider")
+            .clone();
+        builder
             .dangerous()
             .with_custom_certificate_verifier(Arc::new(AcceptAny(provider)))
             .with_no_client_auth()
@@ -502,11 +503,7 @@ fn client_tls_config(ca_der: &[u8], options: &TlsClientOptions<'_>) -> Arc<rustl
         roots
             .add(CertificateDer::from(ca_der.to_vec()))
             .expect("intercept CA parses");
-        rustls::ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .unwrap()
-            .with_root_certificates(roots)
-            .with_no_client_auth()
+        builder.with_root_certificates(roots).with_no_client_auth()
     };
     config.alpn_protocols = options
         .alpn
