@@ -780,21 +780,19 @@ dependencies = [
 
 [[package]]
 name = "eggfetch-core"
-version = "0.2.2"
+version = "0.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27463e41d20019d7f1dd877ab2e71d49db14a01e2781766ecc2ef112421e4055"
+checksum = "0ce3da6bdaaeb29fc3f3f951f910429c5d83b5a9396b39da4f56292ec370dbe7"
 dependencies = [
  "base64 0.23.1",
  "bytes",
- "eggfetch-http-connect",
+ "eggfetch-http-connect 0.4.1",
  "futures-core",
  "futures-util",
- "getrandom 0.2.17",
  "h2",
  "http",
  "http-body",
  "http-body-util",
- "httpdate",
  "hyper",
  "hyper-rustls",
  "hyper-util",
@@ -816,6 +814,17 @@ name = "eggfetch-http-connect"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dbc41df795f7b7152912bc8fccf424c58ceb76da83eed31096edaef2a9340d5f"
+dependencies = [
+ "base64 0.23.1",
+ "thiserror",
+ "tokio",
+]
+
+[[package]]
+name = "eggfetch-http-connect"
+version = "0.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a8aa27a14449e9760e7f2f3c6a8461cb296f4db4da43ddf1659f889cff54019b"
 dependencies = [
  "base64 0.23.1",
  "thiserror",
@@ -1079,7 +1088,7 @@ checksum = "65c705f0ee7c66cf73df7895dafdd3d3874f88e14e7802b5639acdb94ad0ccc3"
 dependencies = [
  "base64 0.23.1",
  "bytes",
- "eggfetch-http-connect",
+ "eggfetch-http-connect 0.2.2",
  "eggress-core",
  "h2",
  "http",
