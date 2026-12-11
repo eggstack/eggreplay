@@ -1453,6 +1453,80 @@ mod tests {
         (request_line, headers, body)
     }
 
+    /// Why one captured request would carry fixture-derived framing,
+    /// credentials, or hop-by-hop material, or `None` when it is clean.
+    ///
+    /// The assertions are made on parsed header values, never on a substring
+    /// of the whole capture. The capture necessarily carries the target's own
+    /// address in `Host`, and a port such as `:43999` contains the same
+    /// `999` that the recorded `content-length` sentinel uses, so a
+    /// whole-capture scan fails for a reason unrelated to the candidate:
+    /// 56 of the 28,232 ports in Linux's ephemeral range contain `999`.
+    fn candidate_violation(
+        raw: &[u8],
+        expected_host: &str,
+        expected_body: &[u8],
+    ) -> Option<String> {
+        let (request_line, headers, body) = request_parts(raw);
+        let values = |name: &str| -> Vec<&str> {
+            headers
+                .iter()
+                .filter(|(header, _)| header == name)
+                .map(|(_, value)| value.as_str())
+                .collect()
+        };
+        if !request_line.starts_with("POST /trace ") {
+            return Some(format!("the recorded request line changed: {request_line}"));
+        }
+        if request_line.contains("internal.example") {
+            return Some(format!(
+                "the fixture host reached the request line: {request_line}"
+            ));
+        }
+        if values("host") != vec![expected_host] {
+            return Some(format!("exactly one Host, from the target: {headers:?}"));
+        }
+        let expected_length = body.len().to_string();
+        if values("content-length") != vec![expected_length.as_str()] {
+            return Some(format!(
+                "the transport recomputes framing from the materialized body: {headers:?}"
+            ));
+        }
+        if body != expected_body {
+            return Some(format!("the recorded body changed: {body:?}"));
+        }
+        if values("transfer-encoding")
+            .iter()
+            .any(|value| value.contains("chunked"))
+        {
+            return Some(format!(
+                "the recorded transfer coding must not be forwarded: {headers:?}"
+            ));
+        }
+        if values("connection").contains(&"keep-alive") {
+            return Some(format!(
+                "the recorded connection policy must not be forwarded: {headers:?}"
+            ));
+        }
+        for name in [
+            "proxy-authorization",
+            "proxy-connection",
+            "proxy-authenticate",
+            "te",
+            "trailer",
+            "expect",
+            "upgrade",
+        ] {
+            if !values(name).is_empty() {
+                return Some(format!("{name} must not be forwarded: {headers:?}"));
+            }
+        }
+        if let Some((name, _)) = headers.iter().find(|(_, value)| value.contains("SENTINEL")) {
+            return Some(format!("{name}: a recorded credential reached the target"));
+        }
+        None
+    }
+
     /// A fixture that carries recorded framing, a foreign `Host`, and a
     /// proxy-hop credential must not be able to steer the candidate request.
     #[tokio::test]
@@ -1528,36 +1602,14 @@ mod tests {
             Some("trace-1"),
             "ordinary end-to-end headers stay"
         );
-        let wire = String::from_utf8_lossy(&raw);
-        for sentinel in [
-            "internal.example",
-            "SENTINEL",
-            "keep-alive",
-            "chunked",
-            "999",
-        ] {
-            assert!(
-                !wire.contains(sentinel),
-                "{sentinel} must not reach the target: {wire}"
-            );
-        }
-        for name in [
-            "proxy-authorization",
-            "proxy-connection",
-            "proxy-authenticate",
-            "te",
-            "trailer",
-            "expect",
-            "upgrade",
-        ] {
-            assert!(
-                !headers.iter().any(|(header, _)| header == name),
-                "{name} must not be forwarded: {headers:?}"
-            );
-        }
-        assert!(
-            !matches!(headers.iter().find(|(name, _)| name == "connection"), Some((_, value)) if value == "keep-alive"),
-            "the recorded connection policy must not be forwarded: {headers:?}"
+        // Every prohibition is asserted on the header value that carries
+        // it. A whole-capture scan cannot tell the target's own ephemeral
+        // port from the recorded `content-length` sentinel, so it fails on
+        // a correct candidate a few percent of runs.
+        assert_eq!(
+            candidate_violation(&raw, &expected_host, b"hello"),
+            None,
+            "the candidate request carries no fixture-derived material"
         );
     }
 
@@ -1624,5 +1676,56 @@ mod tests {
                 .map(|(_, value)| value.as_str()),
             Some(expected_host.as_str())
         );
+    }
+
+    /// A capture whose target port contains the framing sentinel's text is
+    /// still a clean capture: the port is the target's, not the fixture's.
+    #[test]
+    fn candidate_capture_with_a_999_port_is_clean() {
+        let capture = concat!(
+            "POST /trace HTTP/1.1\r\n",
+            "host: 127.0.0.1:43999\r\n",
+            "content-length: 5\r\n",
+            "x-trace: trace-1\r\n",
+            "\r\n",
+            "hello",
+        );
+        assert_eq!(
+            candidate_violation(capture.as_bytes(), "127.0.0.1:43999", b"hello"),
+            None
+        );
+    }
+
+    /// The recorded framing, forwarded instead of recomputed, is still a
+    /// violation.
+    #[test]
+    fn candidate_capture_forwarding_the_recorded_content_length_is_a_violation() {
+        let capture = concat!(
+            "POST /trace HTTP/1.1\r\n",
+            "host: 127.0.0.1:8080\r\n",
+            "content-length: 999\r\n",
+            "\r\n",
+            "hello",
+        );
+        let violation = candidate_violation(capture.as_bytes(), "127.0.0.1:8080", b"hello")
+            .expect("the recorded framing must not be forwarded");
+        assert!(violation.contains("framing"), "{violation}");
+    }
+
+    /// A forwarded proxy credential is a violation even though it is not
+    /// framing.
+    #[test]
+    fn candidate_capture_forwarding_a_proxy_credential_is_a_violation() {
+        let capture = concat!(
+            "POST /trace HTTP/1.1\r\n",
+            "host: 127.0.0.1:8080\r\n",
+            "content-length: 5\r\n",
+            "proxy-authorization: Basic SENTINEL\r\n",
+            "\r\n",
+            "hello",
+        );
+        let violation = candidate_violation(capture.as_bytes(), "127.0.0.1:8080", b"hello")
+            .expect("a proxy credential must not be forwarded");
+        assert!(violation.contains("proxy-authorization"), "{violation}");
     }
 }
