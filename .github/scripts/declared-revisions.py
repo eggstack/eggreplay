@@ -16,6 +16,10 @@ It does two things:
 * with `--base <rev>`: for every pin that moved since `<rev>`, require a plan
   under `plans/implementation/` that names the artifact and both pins.
 
+If `<rev>` cannot be read — which is what a force-push leaves behind — the merge
+base with `origin/main` is compared against instead, and an unreadable base is
+reported as an input problem rather than as a missing plan.
+
 The check requires a *plan*, not a closure record: closure comes later, and
 requiring it at bump time would make every bump unmergeable.
 
@@ -167,19 +171,62 @@ def plan_covers(name, before, after):
     return False
 
 
+def manifest_at(revision):
+    """Return the root `Cargo.toml` text at `revision`, or None if unreadable."""
+    completed = subprocess.run(
+        ["git", "show", f"{revision}:Cargo.toml"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        return None
+    return completed.stdout
+
+
+def merge_base():
+    """The commit `origin/main` and `HEAD` diverged from, or None."""
+    completed = subprocess.run(
+        ["git", "merge-base", "origin/main", "HEAD"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if completed.returncode != 0:
+        return None
+    return completed.stdout.strip() or None
+
+
 def delta(base, manifest):
-    """Every declared pin that moved since `base` needs a plan."""
-    try:
-        completed = subprocess.run(
-            ["git", "show", f"{base}:Cargo.toml"],
-            cwd=ROOT,
-            capture_output=True,
-            text=True,
-            check=True,
+    """Return `(plan problems, base problems)` for pins moved since `base`.
+
+    A force-push — which is how Dependabot rebases — can leave `base`
+    unreachable: the checkout fetches the built ref, so the previous head of a
+    rewritten branch is not in the clone. That is an input problem, not a
+    missing plan, so it is reported separately, and the merge base with
+    `origin/main` is compared against instead.
+    """
+    text = manifest_at(base)
+    if text is None:
+        fallback = merge_base()
+        if fallback is None or fallback == base:
+            return (
+                [],
+                [
+                    f"cannot read Cargo.toml at {base} and no merge base with "
+                    f"origin/main is available; the pin delta was not checked"
+                ],
+            )
+        print(
+            f"cannot read Cargo.toml at {base} (force-pushed away?); comparing "
+            f"against merge-base {fallback}",
+            file=sys.stderr,
         )
-    except (subprocess.CalledProcessError, FileNotFoundError) as error:
-        return [f"cannot read Cargo.toml at {base}: {error}"]
-    before = parse_manifest(completed.stdout)
+        base = fallback
+        text = manifest_at(base)
+        if text is None:
+            return [], [f"cannot read Cargo.toml at merge-base {base}"]
+    before = parse_manifest(text)
     problems = []
     for name, pin in sorted(before.items()):
         if not pin.startswith("=") and not name.startswith("egg"):
@@ -192,7 +239,7 @@ def delta(base, manifest):
                 f"{name}: {pin} -> {after} without a plan naming both pins "
                 f"under plans/implementation/"
             )
-    return problems
+    return problems, []
 
 
 def main(argv):
@@ -218,8 +265,10 @@ def main(argv):
         return 1
 
     problems = consistency(manifest, table)
+    base_problems = []
     if arguments.base:
-        problems.extend(delta(arguments.base, manifest))
+        plan_problems, base_problems = delta(arguments.base, manifest)
+        problems.extend(plan_problems)
     else:
         print(
             "no --base: compared the table with the manifest only; the pin "
@@ -227,15 +276,24 @@ def main(argv):
             file=sys.stderr,
         )
 
-    if problems:
+    for problem in base_problems:
+        print(problem)
+    if problems or base_problems:
         for problem in problems:
             print(problem)
-        print(
-            f"declared-revisions: {len(problems)} problem(s); a declared "
-            f"revision needs a plan under plans/implementation/ naming it and "
-            f"both pins",
-            file=sys.stderr,
-        )
+        if base_problems:
+            print(
+                "declared-revisions: the base revision could not be read, so "
+                "the pin delta was not checked",
+                file=sys.stderr,
+            )
+        if problems:
+            print(
+                f"declared-revisions: {len(problems)} problem(s); a declared "
+                f"revision needs a plan under plans/implementation/ naming it "
+                f"and both pins",
+                file=sys.stderr,
+            )
         return 1
 
     exactly, caret = declared(manifest)
