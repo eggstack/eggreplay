@@ -48,12 +48,13 @@ CI pins the tools explicitly (`maturin==1.14.1`, `pytest==8.4.2`,
 
 ## The boundary lanes are the real gate
 
-The four single-runner CI jobs assert *architecture*, not behavior. A change
-that compiles, passes every test, and violates one of these is a boundary
-break, not a feature:
+The single-runner CI jobs assert *architecture* or *declared intent*, not
+behavior. A change that compiles, passes every test, and violates one of these
+is a boundary break, not a feature:
 
 | Lane | Asserts |
 |---|---|
+| `declared-revisions` | the table in `docs/release-process.md` matches the root `Cargo.toml`; a declared pin that moved against the pull request's base is named by a plan under `plans/implementation/` with both pins. A **plan**, not a closure record: closure comes later and would make every bump unmergeable |
 | `dependency-boundary` | `core`/`store` pull no transport runtime; the `direct` graph has no WebSocket codec; Eggress enables only `pproxy-compat`; no product crate depends on `eggreplay-intercept` or `rcgen` |
 | `protocol-boundary` | ordinary profiles exclude `eggserve-core`/`eggserve-static`/`eggserve-h3`; only `h2-inbound`/`h2-inbound-tls` pull the closure; no QUIC/H3 in any supported graph; interception never adopts multiprotocol serving; the wheel stays multiprotocol-free; **Tonic never enters a product graph**; `inbound.rs` keeps its `#[cfg(feature = "h2-inbound")]` gate |
 | `python-bindings` | `core`/`store`/`http` have no PyO3 edge; no Rust product crate depends on `eggreplay-python` |

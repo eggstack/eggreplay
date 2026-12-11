@@ -72,10 +72,12 @@ cargo fmt --all -- --check \
   && cargo test --workspace --all-features
 ```
 
-CI adds `--locked` and `--no-fail-fast`. Note that the four CI
-boundary lanes (`dependency-boundary`, `protocol-boundary`, `python-bindings`,
-`python-abi3-cross-version`) assert architecture rather than behavior — a change
-that compiles and passes every test can still be a boundary break. Details and
+CI adds `--locked` and `--no-fail-fast`. Note that the CI boundary lanes
+(`dependency-boundary`, `protocol-boundary`, `declared-revisions`,
+`python-bindings`, `python-abi3-cross-version`) assert architecture or
+declared intent rather than behavior — a change that compiles and passes every
+test can still be a boundary break, and a declared revision that moved without
+a plan is a failure even when every test passes. Details and
 local reproductions are in
 [`.skills/verification-qualification.md`](.skills/verification-qualification.md).
 

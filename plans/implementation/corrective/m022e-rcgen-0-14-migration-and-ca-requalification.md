@@ -1,12 +1,12 @@
 # M022E — rcgen 0.14 Migration and CA Re-qualification
 
-Status: ready
+Status: implemented
 Depends on: M022D
 
 ## Objective
 
-Migrate interception's certificate generation from `rcgen =0.13.2` to 0.14.x and
-re-qualify the CA lifecycle — or record a deferral with an owner and a removal
+Migrate interception's certificate generation from `rcgen =0.13.2` to
+`rcgen =0.14.10` and re-qualify the CA lifecycle — or record a deferral with an owner and a removal
 condition, and close #7 on that decision.
 
 ## Why this is not a dependency bump
@@ -50,6 +50,34 @@ A migration that compiles is not a migration that is qualified.
 
 If existing coverage is thin on any of the first three rows, the round trip is
 added as a fixture rather than asserted by inspection.
+
+## Outcome
+
+Migrated to `rcgen =0.14.10` rather than deferred. The shape of the migration
+was not the one this plan predicted:
+
+- `CertificateParams::from_ca_cert_der` is gone, but
+  `Issuer::from_ca_cert_der(&der, key)` both recovers the subject name,
+  key-id method, and key usages *and* owns the CA key. `CaAuthority` therefore
+  holds an `Issuer` instead of a throwaway self-signed `Certificate` whose
+  self-signature was never published, which is what the old comment on that
+  field already admitted.
+- `signed_by` takes `(public_key, issuer)`; the CA key is no longer
+  threaded alongside the issuer.
+- `Ia5String` moved to `rcgen::string`, and `CertifiedKey` exposes
+  `signing_key` rather than `key_pair`.
+
+`x509-parser` moved 0.16 → 0.18 in the same change. `rcgen`'s
+`x509-parser` feature requires 0.18, and leaving the parser at 0.16 would put
+two copies of that seam in the `--all-features` graph.
+`cargo tree -i x509-parser` now names `0.18.1` only.
+
+Re-qualified: import, export, issuance, cross-CA refusal, and rotation.
+Rotation had no cross-verification coverage, so
+`rotation_issues_under_the_new_identity_and_not_the_old` asserts that the
+rotated identity issues leaves the old identity refuses, that the reverse
+holds, and that the old directory stays openable. The support matrix is
+unchanged: no protocol, ALPN default, or tier moved.
 
 ## Deferral option
 

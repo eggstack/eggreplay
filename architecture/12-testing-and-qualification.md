@@ -58,6 +58,32 @@ and `python -m pytest tests`.
 > declared-revision table in `docs/release-process.md`, and M022F's check
 > compares that table against the manifest.
 
+## The declared-revision guard
+
+M022F adds one lane that asserts *declared intent* instead of behaviour, in
+`.github/scripts/declared-revisions.py`:
+
+- always, it compares the exactly-pinned entries in the root `Cargo.toml` with
+  the table under "Declared dependency revisions" in
+  `docs/release-process.md`, and fails on a missing row, an unknown row, or a
+  pin that differs;
+- against the pull request's base revision, every declared pin that moved must
+  be named by a plan under `plans/implementation/` together with both pins.
+
+It requires a *plan*, not a closure record, because closure comes later and
+requiring it at bump time would make every bump unmergeable. The comparison
+parses pins rather than matching raw lines, so a formatting change is not a
+violation and a moved pin cannot hide in one. It is deliberately not a
+replacement for `cargo deny`: it checks declared intent, not licences or
+advisories, and it needs no network and writes nothing.
+
+The guard exists because fixing the configuration does not survive the next
+month. Every declared revision is pinned exactly, so its bump is a *patch*
+bump, and the grouped Dependabot pull request moved one as if it were ordinary
+churn: #5, #10, and #11 were closed and regenerated twice without merging.
+`.github/dependabot.yml` now excludes those pins from the group, and this lane
+is what makes an individual bump unmergeable when no plan covers it.
+
 ---
 
 ## Test topology

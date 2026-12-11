@@ -166,6 +166,34 @@ jobs:
           done
       - run: cargo check -p eggreplay-intercept --all-targets --locked
 
+  declared-revisions:
+    # M022F lane: a declared revision cannot move without a plan naming it.
+    # Every declared revision is pinned exactly, so its bump is a *patch* bump,
+    # and the grouped Dependabot pull request moved one as if it were ordinary
+    # churn (#5, #10, #11, regenerated twice without merging).
+    # `.github/dependabot.yml` excludes them from the group; this lane makes an
+    # individual one unmergeable when no plan covers it. It needs only
+    # python3: no toolchain, no network, and it writes nothing.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: Compare declared pins with the table and the plans
+        shell: bash
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -z "$BASE_SHA" ] || [ "$BASE_SHA" = "0000000000000000000000000000000000000000" ]; then
+            BASE_SHA="$(git merge-base origin/main HEAD || true)"
+          fi
+          if [ -z "$BASE_SHA" ]; then
+            echo "no base revision on this event: comparing the table only" >&2
+            python3 .github/scripts/declared-revisions.py
+          else
+            python3 .github/scripts/declared-revisions.py --base "$BASE_SHA"
+          fi
+
   protocol-boundary:
     # M015A/M015E lane: the opt-in inbound-HTTP/2 boundary (ADR 0010). The
     # `h2-inbound` feature is the ONLY thing that may admit EggServe Core (and

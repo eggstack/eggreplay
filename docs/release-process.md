@@ -13,8 +13,8 @@ cargo fmt --all -- --check \
 ```
 
 Then the hosted `verify`, `dependency-boundary`, `protocol-boundary`,
-`dependency-policy`, `python-bindings`, `python-abi3-cross-version`, and
-`interception` lanes must be green. The boundary lanes matter as much as the
+`declared-revisions`, `dependency-policy`, `python-bindings`,
+`python-abi3-cross-version`, and `interception` lanes must be green. The boundary lanes matter as much as the
 test lane: a release that carries a protocol or codec into a default profile is
 a boundary break even when every test passes.
 
@@ -37,9 +37,9 @@ them for the qualifying revision:
   `.github/dependabot.yml` schedules version updates only; it never auto-merges,
   and no workflow in this repository does.
 - **Branch protection / ruleset for `main`** requiring a pull request and the
-  `verify`, `dependency-boundary`, `protocol-boundary`, `dependency-policy`,
-  `python-bindings`, `python-abi3-cross-version`, and `interception` checks, and
-  blocking force pushes and branch deletion.
+  `verify`, `dependency-boundary`, `protocol-boundary`, `declared-revisions`,
+  `dependency-policy`, `python-bindings`, `python-abi3-cross-version`, and
+  `interception` checks, and blocking force pushes and branch deletion.
 - **Organization access review** for Actions secrets and environments. The
   workflows here declare `contents: read` and use no secrets; confirm that is
   still true before granting one.
