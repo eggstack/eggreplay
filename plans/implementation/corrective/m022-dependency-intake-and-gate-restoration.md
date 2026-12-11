@@ -1,6 +1,6 @@
 # M022 — Dependency Intake and Gate Restoration
 
-Status: ready
+Status: closed
 Depends on: none to open; M022A–M022F for closure
 
 ## Why this program exists

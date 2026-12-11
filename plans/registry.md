@@ -304,23 +304,21 @@ M020's hosted qualification and the planned Eggress transport change.
 See `implementation/corrective/m021-security-audit-remediation.md`.
 
 M022 is the dependency intake and gate restoration program opened by the
-2026-12-10 review of the six open Dependabot pull requests. `main` has failed
+2026-12-10 review of the six open Dependabot pull requests. `main` had failed
 `dependency-policy` on every hosted run since 2026-11-23 — first on the
 published `Url::origin()` advisory against `url 2.5.8`, then on yanked
-resolutions for `pin-project-lite` and the `serde` family — so the queue is
-blocked by a failure no pull request introduced. M022A restores the advisory
-and yank baseline, and M022B removes a port-derived failure in the candidate
-regression test that makes the `verify` verdict irreproducible (the same
-commit passed and failed on #8 and on #9); both are implemented in the
-baseline pull request. M022D, M022E, and M022F are implemented on the branch
-behind it: eight declared revisions moved, the crypto provider is `ring` by
-crate feature with the selection recorded at the interception boundary,
-`rcgen` 0.14 is migrated with import, export, issuance, and rotation
-re-qualified, and a `declared-revisions` lane now fails a pin that moved
-without a plan naming it. M022D also records a proven blocker for
-`eggfetch-core 0.3.0`: no `eggress-protocol-http` release admits
-`eggfetch-http-connect ^0.3`, so #8 is closed rather than merged. M022C is
-ready. No closure record exists yet.
+resolutions for `pin-project-lite` and the `serde` family — so the queue was
+blocked by a failure no pull request introduced. The program is closed: M022A
+restored the advisory and yank baseline, M022B removed the port-derived failure
+that made the `verify` verdict irreproducible, M022C merged #4, #6, and #9 on
+post-baseline evidence, and M022D, M022E, and M022F moved eight declared
+revisions, selected the crypto provider by crate feature, migrated `rcgen` 0.14
+with the CA lifecycle re-qualified, and added a `declared-revisions` lane that
+fails a pin which moved without a plan naming it. M022D also records a proven
+blocker for `eggfetch-core`: no `eggress-protocol-http` release admits
+`eggfetch-http-connect ^0.3`, so #8 and its re-proposal #16 are closed rather
+than merged. Each milestone has a record under `plans/closure/`. `rcgen` 0.14.12
+(#15) remains an open proposal that needs its own plan.
 See `implementation/corrective/m022-dependency-intake-and-gate-restoration.md`.
 
 ## Security audit remediation workstream
@@ -351,17 +349,18 @@ limitations. M022D records a proven blocker for `eggfetch-core`: no
 `eggress-protocol-http` release admits a newer `eggfetch-http-connect`, so #8
 and #16 are closed rather than merged, and M022E supersedes #7. The intake
 exclusion is observable — Dependabot closed the regenerated grouped patch pull
-request (#14) once the declared pins had landed. M022C is the remaining
-milestone: #4, #6, and #9 on hosted evidence created after #13, after which the
-umbrella closes. `rcgen` 0.14.12 (#15) stays open as a proposal that needs its
-own plan; the `declared-revisions` lane keeps it unmergeable until one exists.
+request (#14) once the declared pins had landed. M022C closed on #4 (`9b6e9ad`),
+#9 (`9411d67`), and #6 (`2a3310d`), each on its own post-baseline green
+runs, and the umbrella closed with it. `rcgen` 0.14.12 (#15) remains an open
+proposal that needs its own plan; the `declared-revisions` lane keeps it
+unmergeable until one exists.
 
 | ID | Plan | Status | Depends on | Primary result |
 |---|---|---|---|---|
-| M022 | `implementation/corrective/m022-dependency-intake-and-gate-restoration.md` | ready | — | tracking umbrella; closes when M022A–M022F close |
+| M022 | `implementation/corrective/m022-dependency-intake-and-gate-restoration.md` | closed | — | tracking umbrella; closes when M022A–M022F close |
 | M022A | `implementation/corrective/m022a-advisory-and-yank-baseline.md` | closed | — | `url` at a release that clears the advisory, and yanked resolutions replaced, targeted; no declared revision moves |
 | M022B | `implementation/corrective/m022b-regression-gate-integrity.md` | closed | — | the sentinel/ephemeral-port collision removed; the `verify` verdict becomes reproducible |
-| M022C | `implementation/corrective/m022c-ordinary-dependency-intake.md` | ready | M022A, M022B | #4, #6, #9 landed on post-baseline hosted evidence |
+| M022C | `implementation/corrective/m022c-ordinary-dependency-intake.md` | closed | M022A, M022B | #4, #6, #9 landed on post-baseline hosted evidence |
 | M022D | `implementation/corrective/m022d-declared-revision-bump-intake.md` | closed | M022A, M022B | #8 and the transport half of #11 through the plan process; `rustls` provider decision; reconciled declared-revision table; intake exclusion |
 | M022E | `implementation/corrective/m022e-rcgen-0-14-migration-and-ca-requalification.md` | closed | M022D | `rcgen` 0.14 migrated and the CA lifecycle re-qualified, or a recorded deferral with an owner |
 | M022F | `implementation/corrective/m022f-declared-revision-drift-guard.md` | closed | M022D | a declared revision cannot move without a plan naming it |
