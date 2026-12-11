@@ -303,6 +303,19 @@ qualification is pending and no closure records exist yet; M021A–M021E remain
 M020's hosted qualification and the planned Eggress transport change.
 See `implementation/corrective/m021-security-audit-remediation.md`.
 
+M022 is the dependency intake and gate restoration program opened by the
+2026-12-10 review of the six open Dependabot pull requests. `main` has failed
+`dependency-policy` on every hosted run since 2026-11-23 — first on the
+published `Url::origin()` advisory against `url 2.5.8`, then on yanked
+resolutions for `pin-project-lite` and the `serde` family — so the queue is
+blocked by a failure no pull request introduced. Two subplans are ready and are
+the critical path: M022A restores the advisory and yank baseline, and M022B
+removes a port-derived failure in the candidate regression test that makes the
+`verify` verdict irreproducible (the same commit passed and failed on #8 and on
+#9). M022C, M022D, M022E, and M022F are blocked behind them. No subplan is
+implemented and no closure record exists.
+See `implementation/corrective/m022-dependency-intake-and-gate-restoration.md`.
+
 ## Security audit remediation workstream
 
 Opened from the 2026-11-17 read-only audit. M021 is the tracking umbrella;
@@ -319,6 +332,25 @@ exceptions remain until M020 qualifies and Eggress adopts patched
 | M021C | `implementation/corrective/m021c-untrusted-input-hardening.md` | implemented | — | bounded manifest/JSONL/HAR reads; UTF-8-safe truncation; parser fuzz harnesses |
 | M021D | `implementation/corrective/m021d-listener-and-request-boundaries.md` | implemented | — | non-loopback opt-in for `serve`/`record`/Python; regression header filtering; route redaction |
 | M021E | `implementation/corrective/m021e-supply-chain-and-security-governance.md` | implemented | M020 (implemented; advisory baseline) | least-privilege pinned workflows; deny/audit/license gate; reporting governance |
+
+## Dependency intake and gate restoration workstream
+
+Opened from the 2026-12-10 review of the six open Dependabot pull requests.
+M022 is the tracking umbrella; M022A–M022F are independently executable.
+M022A and M022B are ready and are the critical path, because `main`'s
+`dependency-policy` has been red since 2026-11-23 and the `verify` verdict is
+not yet reproducible. No subplan is implemented and no closure record exists.
+
+| ID | Plan | Status | Depends on | Primary result |
+|---|---|---|---|---|
+| M022 | `implementation/corrective/m022-dependency-intake-and-gate-restoration.md` | ready | — | tracking umbrella; closes when M022A–M022F close |
+| M022A | `implementation/corrective/m022a-advisory-and-yank-baseline.md` | ready | — | `url` at a release that clears the advisory, and yanked resolutions replaced, targeted; no declared revision moves |
+| M022B | `implementation/corrective/m022b-regression-gate-integrity.md` | ready | — | the sentinel/ephemeral-port collision removed; the `verify` verdict becomes reproducible |
+| M022C | `implementation/corrective/m022c-ordinary-dependency-intake.md` | blocked | M022A, M022B | #4, #6, #9 landed on post-baseline hosted evidence |
+| M022D | `implementation/corrective/m022d-declared-revision-bump-intake.md` | blocked | M022A, M022B | #8 and the transport half of #11 through the plan process; `rustls` provider decision; reconciled declared-revision table; intake exclusion |
+| M022E | `implementation/corrective/m022e-rcgen-0-14-migration-and-ca-requalification.md` | blocked | M022D | `rcgen` 0.14 migrated and the CA lifecycle re-qualified, or a recorded deferral with an owner |
+| M022F | `implementation/corrective/m022f-declared-revision-drift-guard.md` | blocked | M022D | a declared revision cannot move without a plan naming it |
+
 ## Canonical planning documents
 
 | Document | Purpose |
