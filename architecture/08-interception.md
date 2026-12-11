@@ -697,12 +697,12 @@ not match the workspace pins:
 | `substrate` constant | Declared | Workspace pin (`Cargo.toml`) |
 |---|---|---|
 | `EGGSERVE_SERVER` | `0.3.0` (`lib.rs:109`) | `eggserve-server = "=0.4.0"` (`Cargo.toml:73`) |
-| `EGGSERVE_PRIMITIVES` | `0.2.1` (`lib.rs:111`) | `eggserve-primitives = "=0.2.2"` (`Cargo.toml:72`) |
-| `EGGRESS_OUTBOUND` | `1.0.8` (`lib.rs:113`) | `eggress-outbound = "=1.0.11"` (`Cargo.toml:74`) |
+| `EGGSERVE_PRIMITIVES` | `0.2.1` (`lib.rs:111`) | `eggserve-primitives = "=0.2.3"` (`Cargo.toml:72`) |
+| `EGGRESS_OUTBOUND` | `1.0.8` (`lib.rs:113`) | `eggress-outbound = "=1.0.12"` (`Cargo.toml:74`) |
 
 The crate's own `Cargo.toml` uses the workspace values verbatim
 (`crates/eggreplay-intercept/Cargo.toml:15-18`), so the compiled code runs
-against 0.4.0 / 0.2.2 / 1.0.11 while the published baseline advertises 0.3.0 /
+against 0.4.0 / 0.2.3 / 1.0.12 while the published baseline advertises 0.3.0 /
 0.2.1 / 1.0.8. The remaining entries are consistent: `EGGNET_TLS` `0.2.0`
 matches `Cargo.toml:75`, `RUSTLS` `0.23.45` matches `Cargo.toml:80`,
 `TOKIO_RUSTLS` `0.26.2` matches `Cargo.toml:81`, `RCGEN` `0.13.2` matches

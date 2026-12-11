@@ -293,14 +293,11 @@ pub struct CaAuthority {
     metadata: CaMetadata,
     cert_der: Vec<u8>,
     cert_pem: Vec<u8>,
-    key_pair: rcgen::KeyPair,
-    /// Issuer descriptor for leaf signing. For freshly generated CAs this is
-    /// the real certificate object; for reopened/imported CAs it is a
-    /// reconstructed descriptor (same subject, key-id method, usages, and
-    /// key) whose self-signature is never published. Either way,
-    /// `signed_by` emits identical leaves: issuer name, authority key
-    /// identifier, and signature depend only on the recovered fields.
-    issuer: rcgen::Certificate,
+    /// Issuer descriptor for leaf signing: the subject name, key-id
+    /// method, key usages, and signing key recovered from the CA
+    /// certificate. It carries no self-signature at all, so a reopened or
+    /// imported CA is described exactly like a freshly generated one.
+    issuer: rcgen::Issuer<'static, rcgen::KeyPair>,
     not_before: OffsetDateTime,
     not_after: OffsetDateTime,
 }
@@ -352,12 +349,12 @@ impl CaAuthority {
             rcgen::KeyUsagePurpose::KeyCertSign,
             rcgen::KeyUsagePurpose::CrlSign,
         ];
-        let issuer = params
+        let certificate = params
             .self_signed(&key_pair)
             .map_err(|_| CaError::CertGeneration)?;
-        let cert_pem = issuer.pem().into_bytes();
+        let cert_pem = certificate.pem().into_bytes();
         let key_pem = key_pair.serialize_pem().into_bytes();
-        let validated = parse_and_validate_ca(issuer.der(), true)?;
+        let validated = parse_and_validate_ca(certificate.der(), true)?;
         let metadata = build_metadata(&validated, CaOrigin::Created);
         publish_ca_dir(dir, &cert_pem, &key_pem, &metadata)?;
         Self::open(dir)
@@ -421,19 +418,16 @@ impl CaAuthority {
             return Err(CaError::FingerprintMismatch);
         }
         let key_pair = rcgen_key_pair(&key_pem)?;
-        let issuer_params =
-            rcgen::CertificateParams::from_ca_cert_der(&certs[0]).map_err(|_| CaError::Signing)?;
-        // Reconstructed issuer descriptor (see field docs); its self-signature
-        // is never published, only its name/key-id/usages/key are consumed.
-        let issuer = issuer_params
-            .self_signed(&key_pair)
-            .map_err(|_| CaError::Signing)?;
+        // Recovers the subject name, key-id method, and key usages from the
+        // CA certificate and pairs them with its key. The descriptor carries
+        // no self-signature, so nothing is rebuilt or republished here.
+        let issuer =
+            rcgen::Issuer::from_ca_cert_der(&certs[0], key_pair).map_err(|_| CaError::Signing)?;
         let (not_before, not_after) = validity_window(cert_der)?;
         Ok(Self {
             metadata,
             cert_der: cert_der.to_vec(),
             cert_pem,
-            key_pair,
             issuer,
             not_before,
             not_after,
@@ -481,9 +475,9 @@ impl CaAuthority {
         write_new_file(dest, &self.cert_pem, CA_PUBLIC_MODE, "export")
     }
 
-    /// Signing issuer descriptor plus CA key for leaf issuance.
-    pub(crate) fn signing_keys(&self) -> (&rcgen::Certificate, &rcgen::KeyPair) {
-        (&self.issuer, &self.key_pair)
+    /// Signing issuer descriptor for leaf issuance. It carries the CA key.
+    pub(crate) fn signing_keys(&self) -> &rcgen::Issuer<'static, rcgen::KeyPair> {
+        &self.issuer
     }
 }
 

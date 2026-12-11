@@ -100,8 +100,8 @@ fn test_identity(name: &str) -> TestIdentity {
     TestIdentity {
         cert_der: certified.cert.der().to_vec(),
         cert_pem: certified.cert.pem(),
-        key_der: certified.key_pair.serialize_der(),
-        key_pem: certified.key_pair.serialize_pem(),
+        key_der: certified.signing_key.serialize_der(),
+        key_pem: certified.signing_key.serialize_pem(),
         directory,
     }
 }

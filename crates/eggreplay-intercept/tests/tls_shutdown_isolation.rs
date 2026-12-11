@@ -44,16 +44,15 @@ fn make_identity() -> TlsIdentity {
         .expect("test identity generates");
     TlsIdentity {
         cert_der: CertificateDer::from(generated.cert.der().to_vec()),
-        key_der: PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(generated.key_pair.serialize_der())),
+        key_der: PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(
+            generated.signing_key.serialize_der(),
+        )),
     }
 }
 
 fn server_config(identity: &TlsIdentity) -> Arc<rustls::ServerConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
     Arc::new(
-        rustls::ServerConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .expect("protocol versions resolve")
+        rustls::ServerConfig::builder()
             .with_no_client_auth()
             .with_single_cert(
                 vec![identity.cert_der.clone()],
@@ -64,13 +63,10 @@ fn server_config(identity: &TlsIdentity) -> Arc<rustls::ServerConfig> {
 }
 
 fn client_config(identity: &TlsIdentity) -> Arc<rustls::ClientConfig> {
-    let provider = Arc::new(rustls::crypto::ring::default_provider());
     let mut roots = rustls::RootCertStore::empty();
     roots.add(identity.cert_der.clone()).expect("root loads");
     Arc::new(
-        rustls::ClientConfig::builder_with_provider(provider)
-            .with_safe_default_protocol_versions()
-            .expect("protocol versions resolve")
+        rustls::ClientConfig::builder()
             .with_root_certificates(roots)
             .with_no_client_auth(),
     )

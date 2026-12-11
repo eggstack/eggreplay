@@ -25,6 +25,16 @@ dependency boundaries, protocol boundaries, Python bindings, Python abi3
 compatibility, and interception behavior. These checks catch architectural
 regressions that ordinary tests may not detect.
 
+The `declared-revisions` lane checks declared intent rather than behaviour:
+`.github/scripts/declared-revisions.py` compares the exactly-pinned entries in
+the root `Cargo.toml` with the table in
+[release-process](release-process.md), and, against the pull request's base
+revision, requires a plan under `plans/implementation/` naming every artifact
+whose pin moved together with both pins. It runs on every platform's checkout
+without a toolchain, needs no network, and writes nothing. It is not a
+replacement for `cargo deny`: it checks declared intent, not licences or
+advisories.
+
 ## Support matrix
 
 | Capability | Status |

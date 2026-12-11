@@ -520,8 +520,8 @@ gateway "is **already** full-duplex" and cites the upstream source line.
 4. Does it add PyO3, `rcgen`, or `eggreplay-intercept` to a product crate? CI
    fails at `ci.yml:63-75` and `ci.yml:146-152`.
 5. Does it change a dependency version? `Cargo.toml` pins every Eggstack and
-   TLS artifact exactly (`=0.2.2` EggServe primitives, `=0.4.0` EggServe
-   server/core, `=1.0.11` Eggress, `=0.2.0` eggnet-tls, `=0.13.2` rcgen) and
+   TLS artifact exactly (`=0.2.3` EggServe primitives, `=0.4.0` EggServe
+   server/core, `=1.0.12` Eggress, `=0.2.0` eggnet-tls, `=0.14.10` rcgen) and
    states why in comments; `eggfetch-core` is a caret range held by
    `Cargo.lock`. A bump is a plan with a closure record, not a `cargo update`.
 6. Then: registry row, plan under `plans/implementation/`, closure record under

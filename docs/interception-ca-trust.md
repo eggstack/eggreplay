@@ -64,6 +64,28 @@ documentation linked below over any remembered click path.
   invocation, or append the CA to a private bundle your invocations reference.
   See the curl documentation for `--cacert`.
 
+## TLS crypto provider
+
+Interception signs its leaves and verifies targets with one crypto provider,
+selected once for the process rather than per connection. The selection is made
+by crate feature: the workspace disables `rustls`'s `aws_lc_rs` default and
+enables `ring` only, and the graph's other TLS consumers (`eggnet-tls`,
+`eggserve-core`, `tokio-rustls`) also take `ring`, so exactly one provider is
+in the graph and it is `ring`.
+
+*ring* has no post-quantum key exchange, and `rustls` 0.23.48 deprecates
+`crypto::ring::default_provider()` for that reason. The replacement the
+deprecation points at, `aws_lc_rs`, cannot be adopted while the TLS seam takes
+`ring`: it would put two providers in one graph and make the process default
+ambiguous. The selection therefore stays `ring`, and no call site names a
+provider.
+
+The consequence for an operator is concrete: interception offers the classical
+key exchange groups only. That does not change what the CA means — the same
+public certificate is the trust anchor for the same leaves — but a client
+configured to require a post-quantum hybrid group fails the handshake rather
+than negotiate through interception.
+
 ## Removal and revocation
 
 - Remove the CA from every store you added it to (reverse of the install

@@ -1,6 +1,6 @@
 # M022C — Ordinary Dependency Intake
 
-Status: blocked
+Status: ready
 Depends on: M022A, M022B
 
 ## Objective

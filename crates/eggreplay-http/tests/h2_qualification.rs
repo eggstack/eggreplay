@@ -168,7 +168,7 @@ fn test_cert() -> TestCert {
         rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).expect("test cert");
     TestCert {
         cert_der: certified.cert.der().to_vec(),
-        key_der: certified.key_pair.serialize_der(),
+        key_der: certified.signing_key.serialize_der(),
         ca_pem: certified.cert.pem(),
     }
 }

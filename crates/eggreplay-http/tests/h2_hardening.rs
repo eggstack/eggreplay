@@ -92,13 +92,13 @@ fn test_identity(name: &str) -> TestIdentity {
     let certified =
         rcgen::generate_simple_self_signed(vec!["localhost".to_string()]).expect("test identity");
     let cert_pem = certified.cert.pem();
-    let key_pem = certified.key_pair.serialize_pem();
+    let key_pem = certified.signing_key.serialize_pem();
     std::fs::write(directory.join("server.pem"), &cert_pem).expect("cert");
     std::fs::write(directory.join("server.key"), &key_pem).expect("key");
     TestIdentity {
         cert_der: certified.cert.der().to_vec(),
         cert_pem,
-        key_der: certified.key_pair.serialize_der(),
+        key_der: certified.signing_key.serialize_der(),
         directory,
     }
 }

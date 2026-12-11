@@ -13,8 +13,8 @@ cargo fmt --all -- --check \
 ```
 
 Then the hosted `verify`, `dependency-boundary`, `protocol-boundary`,
-`dependency-policy`, `python-bindings`, `python-abi3-cross-version`, and
-`interception` lanes must be green. The boundary lanes matter as much as the
+`declared-revisions`, `dependency-policy`, `python-bindings`,
+`python-abi3-cross-version`, and `interception` lanes must be green. The boundary lanes matter as much as the
 test lane: a release that carries a protocol or codec into a default profile is
 a boundary break even when every test passes.
 
@@ -37,9 +37,9 @@ them for the qualifying revision:
   `.github/dependabot.yml` schedules version updates only; it never auto-merges,
   and no workflow in this repository does.
 - **Branch protection / ruleset for `main`** requiring a pull request and the
-  `verify`, `dependency-boundary`, `protocol-boundary`, `dependency-policy`,
-  `python-bindings`, `python-abi3-cross-version`, and `interception` checks, and
-  blocking force pushes and branch deletion.
+  `verify`, `dependency-boundary`, `protocol-boundary`, `declared-revisions`,
+  `dependency-policy`, `python-bindings`, `python-abi3-cross-version`, and
+  `interception` checks, and blocking force pushes and branch deletion.
 - **Organization access review** for Actions secrets and environments. The
   workflows here declare `contents: read` and use no secrets; confirm that is
   still true before granting one.
@@ -50,19 +50,33 @@ revision and which remain operator actions.
 ## Declared dependency revisions
 
 Every Eggstack and TLS artifact is pinned **exactly** in the root `Cargo.toml`,
-except `eggfetch-core`, which is a caret range held by `Cargo.lock`:
+except `eggfetch-core`, which is a caret range held by `Cargo.lock`. The table
+is the complete list: 14 exactly-pinned entries and one caret range.
 
-| Dependency | Pin |
-|---|---|
-| `eggserve-primitives` | `=0.2.2` |
-| `eggserve-server` | `=0.4.0` |
-| `eggserve-core` (optional, inbound H2 only) | `=0.4.0` |
-| `eggress-outbound` (`pproxy-compat` only) | `=1.0.11` |
-| `eggnet-tls` | `=0.2.0` |
-| `rcgen` (interception only) | `=0.13.2` |
-| `eggfetch-core` | `0.2.2` (caret; resolved by the lockfile) |
+| Dependency | Pin | Edge |
+|---|---|---|
+| `tokio-tungstenite` | `=0.30.0` | WebSocket facade |
+| `eggserve-primitives` | `=0.2.3` | inbound serving primitives |
+| `eggserve-server` | `=0.4.0` | inbound serving runtime |
+| `eggserve-core` | `=0.4.0` | optional, inbound H2 only |
+| `eggress-outbound` | `=1.0.12` | `pproxy-compat` only |
+| `eggnet-tls` | `=0.2.0` | TLS identity and trust |
+| `rustls` | `=0.23.48` | TLS |
+| `tokio-rustls` | `=0.26.6` | TLS |
+| `rcgen` | `=0.14.10` | interception only |
+| `tonic` | `=0.14.9` | dev edge only |
+| `tonic-prost` | `=0.14.9` | dev edge only |
+| `prost` | `=0.14.6` | protobuf runtime |
+| `prost-types` | `=0.14.6` | protobuf types |
+| `tower` | `=0.5.3` | service utilities |
+| `eggfetch-core` | `0.2.2` (caret; resolved by `Cargo.lock`) | outbound client |
 
 A transport version bump is a plan with a closure record, not a `cargo update`.
+The pin form decides how a bump arrives, not whether it needs a plan: an
+exactly-pinned entry moves as a patch bump, and a caret range resolves without
+moving the manifest, so the plan names the resolved version either way.
+[`.github/dependabot.yml`](../.github/dependabot.yml) excludes every row from
+its grouped patch pull request, so each arrives individually.
 
 ## Artifacts
 
