@@ -25,14 +25,34 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    # Only patch updates are grouped. Grouping minor/major bumps would produce
-    # exactly the broad lockfile update M020 forbids and could move a
-    # transport pin without a plan; those arrive as individual PRs instead.
-    # The open-PR limit bounds the churn either way.
+    # Only patch updates are grouped, and every declared revision is
+    # excluded from the group. Grouping minor/major bumps would produce
+    # exactly the broad lockfile update M020 forbids; but a declared
+    # revision is exactly pinned, so its bump *is* a patch bump and the
+    # group would move a transport pin without a plan (M022D, M022E). The
+    # exclusion list mirrors the declared-revision table in
+    # docs/release-process.md, where a bump is a plan with a closure
+    # record. The open-PR limit bounds the churn either way.
     groups:
       cargo-patch:
         patterns: ["*"]
         update-types: ["patch"]
+        exclude-patterns:
+          - "tokio-tungstenite"
+          - "eggserve-primitives"
+          - "eggserve-server"
+          - "eggserve-core"
+          - "eggress-outbound"
+          - "eggnet-tls"
+          - "rustls"
+          - "tokio-rustls"
+          - "rcgen"
+          - "tonic"
+          - "tonic-prost"
+          - "prost"
+          - "prost-types"
+          - "tower"
+          - "eggfetch-core"
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
