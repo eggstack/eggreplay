@@ -318,10 +318,11 @@ fails a pin which moved without a plan naming it. M022D also records a proven
 blocker for `eggfetch-core`: no `eggress-protocol-http` release admits
 `eggfetch-http-connect ^0.3`, so #8 and its re-proposal #16 are closed rather
 than merged. Each milestone has a record under `plans/closure/`. `rcgen` 0.14.12
-(#15) is the open intake that follows, planned as M023: the upstream release
-moved `rcgen`'s default key algorithm to P-384, which the interception CA
-policy refuses, so the bump breaks CA creation at runtime until the algorithm
-is pinned.
+(#15) followed as M023: the upstream release moved `rcgen`'s default key
+algorithm to P-384, which the interception CA policy refuses, so the bump
+broke CA creation at runtime until the algorithm was pinned. M023 pinned the
+algorithm at the three call sites that inherited it, merged #15 on a green run
+(`1d38427`), and closed.
 See `implementation/corrective/m022-dependency-intake-and-gate-restoration.md`.
 
 ## Security audit remediation workstream
@@ -354,11 +355,12 @@ and #16 are closed rather than merged, and M022E supersedes #7. The intake
 exclusion is observable — Dependabot closed the regenerated grouped patch pull
 request (#14) once the declared pins had landed. M022C closed on #4 (`9b6e9ad`),
 #9 (`9411d67`), and #6 (`2a3310d`), each on its own post-baseline green
-runs, and the umbrella closed with it. M023 is the next declared-revision intake
-and is `ready`: `rcgen` 0.14.12 (#15) moves the default key algorithm to
-P-384, which the interception CA trust policy refuses, so the bump breaks CA
-creation at runtime and needs the algorithm pinned before it can land. The
-`declared-revisions` lane keeps #15 unmergeable until that plan exists.
+runs, and the umbrella closed with it. M023 closed on #15 (`1d38427`): `rcgen`
+0.14.12 moves the default key algorithm to P-384, which the interception CA
+trust policy refuses, so the bump needed the algorithm pinned at the three
+call sites that inherited it. The CA, the issued leaf, and the import path keep
+their P-256 / ECDSA-SHA256 identity, and the `declared-revisions` lane saw the
+manifest and the declared-revision table agree.
 
 | ID | Plan | Status | Depends on | Primary result |
 |---|---|---|---|---|
@@ -369,7 +371,7 @@ creation at runtime and needs the algorithm pinned before it can land. The
 | M022D | `implementation/corrective/m022d-declared-revision-bump-intake.md` | closed | M022A, M022B | #8 and the transport half of #11 through the plan process; `rustls` provider decision; reconciled declared-revision table; intake exclusion |
 | M022E | `implementation/corrective/m022e-rcgen-0-14-migration-and-ca-requalification.md` | closed | M022D | `rcgen` 0.14 migrated and the CA lifecycle re-qualified, or a recorded deferral with an owner |
 | M022F | `implementation/corrective/m022f-declared-revision-drift-guard.md` | closed | M022D | a declared revision cannot move without a plan naming it |
-| M023 | `implementation/corrective/m023-rcgen-0-14-12-bump-and-ca-requalification.md` | ready | M022E | `rcgen` at `=0.14.12` with the CA lifecycle unchanged and re-qualified, or #15 closed with a pointer |
+| M023 | `implementation/corrective/m023-rcgen-0-14-12-bump-and-ca-requalification.md` | closed | M022E | `rcgen` at `=0.14.12` with the CA lifecycle unchanged and re-qualified; #15 merged on `1d38427` |
 
 ## Canonical planning documents
 

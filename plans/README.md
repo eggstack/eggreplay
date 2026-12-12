@@ -37,9 +37,9 @@ closes a plan.
 ## Current execution
 
 The [registry](registry.md) is the source of truth for milestone status and the
-current execution gate. M019 is the latest closed milestone; see
-[its closure record](closure/m019-comparison-authority.md). Earlier plans and
-closure records remain audit history.
+current execution gate. M023 is the latest closed milestone; see
+[its closure record](closure/m023-rcgen-0-14-12-bump-and-ca-requalification.md).
+Earlier plans and closure records remain audit history.
 
 Do not duplicate a dependency-owned subsystem. If repository evidence
 invalidates a plan assumption, update the plan and registry before implementation.
