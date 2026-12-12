@@ -326,7 +326,11 @@ impl CaAuthority {
         if fs::symlink_metadata(dir).is_ok() {
             return Err(CaError::AlreadyExists);
         }
-        let key_pair = rcgen::KeyPair::generate().map_err(|_| CaError::CertGeneration)?;
+        // rcgen 0.14.11 moved `KeyPair::generate()` from P-256 to P-384. The
+        // interception CA policy is ECDSA P-256 with SHA-256, so the algorithm
+        // is stated here rather than inherited from the crate's default.
+        let key_pair = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)
+            .map_err(|_| CaError::CertGeneration)?;
         if key_pair.algorithm() != &rcgen::PKCS_ECDSA_P256_SHA256 {
             return Err(CaError::UnsupportedAlgorithm);
         }
@@ -1057,7 +1061,7 @@ mod tests {
         is_ca: rcgen::IsCa,
         key_usages: Vec<rcgen::KeyUsagePurpose>,
     ) -> (rcgen::KeyPair, rcgen::Certificate) {
-        let key = rcgen::KeyPair::generate().expect("test key");
+        let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).expect("test key");
         let mut dn = rcgen::DistinguishedName::new();
         dn.push(rcgen::DnType::CommonName, common_name);
         let mut params = rcgen::CertificateParams::default();

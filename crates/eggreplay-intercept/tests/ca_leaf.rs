@@ -152,6 +152,47 @@ fn import_copies_and_detaches_from_sources() {
     assert_eq!(reopened.fingerprint(), src_ca.fingerprint());
 }
 
+/// An operator's CA was written by an rcgen release whose default key
+/// algorithm was P-256. rcgen 0.14.11 moved that default to P-384, so the
+/// import path must recover the algorithm from the key bytes rather than from
+/// the crate's current default.
+///
+/// The material here is produced with the algorithm stated, the way the older
+/// release produced it, and deliberately not through `CaAuthority::create_new`,
+/// which is the path under test elsewhere.
+#[test]
+fn import_accepts_a_ca_whose_key_predates_the_crate_default() {
+    let root = tempfile::TempDir::new().expect("temp root");
+    let key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256).expect("key");
+    let mut distinguished_name = rcgen::DistinguishedName::new();
+    distinguished_name.push(rcgen::DnType::CommonName, "Pre-Default CA");
+    let mut params = rcgen::CertificateParams::default();
+    params.distinguished_name = distinguished_name;
+    params.is_ca = rcgen::IsCa::Ca(rcgen::BasicConstraints::Constrained(0));
+    params.key_usages = vec![
+        rcgen::KeyUsagePurpose::DigitalSignature,
+        rcgen::KeyUsagePurpose::KeyCertSign,
+        rcgen::KeyUsagePurpose::CrlSign,
+    ];
+    let cert = params.self_signed(&key).expect("self sign");
+
+    let cert_src = root.path().join("pre.cert.pem");
+    let key_src = root.path().join("pre.key.pem");
+    fs::write(&cert_src, cert.pem().as_bytes()).expect("write cert");
+    fs::write(&key_src, key.serialize_pem().as_bytes()).expect("write key");
+
+    let dir = root.path().join("imported");
+    let imported = CaAuthority::import(&dir, &cert_src, &key_src).expect("import");
+    assert_eq!(
+        imported.metadata().origin,
+        eggreplay_intercept::CaOrigin::Imported
+    );
+    // An importable file is not enough: the result must be a working CA.
+    let reopened = CaAuthority::open(&dir).expect("reopen");
+    assert_eq!(reopened.fingerprint(), imported.fingerprint());
+    assert_eq!(reopened.cert_der(), imported.cert_der());
+}
+
 #[test]
 fn failed_import_leaves_no_residue() {
     let root = tempfile::TempDir::new().expect("temp root");
