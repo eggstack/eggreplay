@@ -1,6 +1,6 @@
 # M023 — rcgen 0.14.12 Bump and CA Re-qualification
 
-Status: ready
+Status: closed
 Depends on: M022E (closed)
 
 ## Objective
