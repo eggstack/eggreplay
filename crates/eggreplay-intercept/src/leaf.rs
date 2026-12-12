@@ -363,7 +363,11 @@ impl LeafIssuer {
             }
             NormalizedHost::Ip(addr) => rcgen::SanType::IpAddress(*addr),
         };
-        let leaf_key = rcgen::KeyPair::generate().map_err(|_| LeafError::KeyGeneration)?;
+        // The leaf's subject key is part of what interception issues. rcgen
+        // 0.14.11 moved the default to P-384, so the algorithm is stated here
+        // rather than inherited from the crate's default.
+        let leaf_key = rcgen::KeyPair::generate_for(&rcgen::PKCS_ECDSA_P256_SHA256)
+            .map_err(|_| LeafError::KeyGeneration)?;
         let serial = next_serial();
         let mut distinguished_name = rcgen::DistinguishedName::new();
         if target_str.chars().count() <= MAX_LEAF_CN_CHARS {
@@ -560,6 +564,40 @@ mod tests {
         assert!(
             verify_name(&verifier, leaf.cert_der(), "other.test").is_err(),
             "wrong name must fail"
+        );
+    }
+
+    /// The issued leaf's subject key and the CA's signature algorithm are part
+    /// of what interception issues and what a client verifies. rcgen 0.14.11
+    /// moved the default key algorithm to P-384, so this asserts the issued
+    /// identity did not move with it.
+    #[tokio::test]
+    async fn issued_leaf_keeps_the_p256_identity() {
+        use x509_parser::oid_registry::{OID_KEY_TYPE_EC_PUBLIC_KEY, OID_SIG_ECDSA_WITH_SHA256};
+        use x509_parser::prelude::{FromDer, X509Certificate};
+
+        let (_root, ca) = test_authority();
+        let issuer = LeafIssuer::new(ca, &LeafOptions::default()).expect("issuer");
+        let leaf = issuer
+            .issue(&normalize_host("identity.test").expect("host"))
+            .await
+            .expect("issue");
+
+        let (_, cert) = X509Certificate::from_der(leaf.cert_der()).expect("leaf der");
+        assert_eq!(
+            cert.public_key().algorithm.algorithm,
+            OID_KEY_TYPE_EC_PUBLIC_KEY,
+            "the leaf subject key must stay an EC key"
+        );
+        // An uncompressed P-256 point is 65 bytes; P-384 is 97.
+        assert_eq!(
+            cert.public_key().subject_public_key.data.len(),
+            65,
+            "the leaf subject key must stay P-256"
+        );
+        assert_eq!(
+            cert.signature_algorithm.algorithm, OID_SIG_ECDSA_WITH_SHA256,
+            "the CA must keep signing leaves with ECDSA P-256 and SHA-256"
         );
     }
 
