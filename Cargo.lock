@@ -897,7 +897,7 @@ dependencies = [
  "eggress-outbound",
  "eggserve-core",
  "eggserve-primitives",
- "eggserve-server",
+ "eggserve-server 0.5.0",
  "futures-util",
  "h2",
  "http",
@@ -938,7 +938,7 @@ dependencies = [
  "eggreplay-store",
  "eggress-outbound",
  "eggserve-primitives",
- "eggserve-server",
+ "eggserve-server 0.5.0",
  "futures-util",
  "http",
  "http-body",
@@ -966,7 +966,7 @@ dependencies = [
  "eggreplay-core",
  "eggreplay-http",
  "eggreplay-store",
- "eggserve-server",
+ "eggserve-server 0.5.0",
  "http",
  "pyo3",
  "pyo3-async-runtimes",
@@ -1206,7 +1206,7 @@ dependencies = [
  "bytes",
  "eggnet-tls",
  "eggserve-primitives",
- "eggserve-server",
+ "eggserve-server 0.4.0",
  "eggserve-static",
  "futures-util",
  "http-body",
@@ -1249,13 +1249,30 @@ dependencies = [
 ]
 
 [[package]]
+name = "eggserve-server"
+version = "0.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a43e40e45fe5b40eb9af2c4f7481d3645dc7d612b660a4f4cdf82348934a141a"
+dependencies = [
+ "bytes",
+ "eggserve-primitives",
+ "futures-util",
+ "http-body",
+ "http-body-util",
+ "httpdate",
+ "hyper",
+ "hyper-util",
+ "tokio",
+]
+
+[[package]]
 name = "eggserve-static"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c53bf2f2d92e660940676eb8b6bdff2ceae5cc4aedaab1f22e7dccaa8a056f14"
 dependencies = [
  "eggserve-primitives",
- "eggserve-server",
+ "eggserve-server 0.4.0",
  "httpdate",
  "phf",
  "rustix",
