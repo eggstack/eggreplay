@@ -72,7 +72,7 @@ eggfetch-core = { version = "0.2.2", default-features = false, features = ["nati
 eggserve-primitives = { version = "=0.2.3" }
 eggserve-server = { version = "=0.4.0" }
 eggress-outbound = { version = "=1.0.12", default-features = false }
-eggnet-tls = { version = "=0.2.0" }
+eggnet-tls = { version = "=0.2.6" }
 # Opt-in inbound HTTP/2 serving authority (M015A/M015B). `default-features =
 # false` keeps the H1/direct graph clean; `http2`/`tls` are turned on only by
 # the `h2-inbound`/`h2-inbound-tls` features of `eggreplay-http`.
