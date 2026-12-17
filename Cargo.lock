@@ -824,9 +824,9 @@ dependencies = [
 
 [[package]]
 name = "eggnet-tls"
-version = "0.2.0"
+version = "0.2.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12668788d6f8bbc2cd1f64b936563d08f137b5966e50e5688ec5fdd4cf576d55"
+checksum = "c0494a9c6503ae729ff638a5a69d14464a3457a0bb71d3be5c5956405fecc957"
 dependencies = [
  "rustls",
  "rustls-pki-types",
