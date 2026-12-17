@@ -88,7 +88,7 @@ rcgen = { version = "=0.14.12", default-features = false, features = ["ring", "p
 # gRPC-over-HTTP/2 qualification without entering any shipped dependency graph.
 # `prost` is pinned to the same major as the `prost-reflect` closure above, so
 # the two share one protobuf runtime rather than forking it.
-tonic = { version = "=0.14.9", default-features = false, features = ["codegen", "router", "tls-connect-info", "transport"] }
+tonic = { version = "=0.14.10", default-features = false, features = ["codegen", "router", "tls-connect-info", "transport"] }
 tonic-prost = "=0.14.9"
 prost = "=0.14.6"
 # `prost-types` is already in the graph via `prost-reflect`; the gRPC
