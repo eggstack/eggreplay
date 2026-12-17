@@ -70,7 +70,7 @@ tokio-tungstenite = { version = "=0.30.0", default-features = false, features = 
 # a default dependency merely to obtain inbound HTTP/2.
 eggfetch-core = { version = "0.2.2", default-features = false, features = ["native-http1", "high-level-url", "tls-rustls", "tls-native-roots"] }
 eggserve-primitives = { version = "=0.2.3" }
-eggserve-server = { version = "=0.4.0" }
+eggserve-server = { version = "=0.5.0" }
 eggress-outbound = { version = "=1.0.12", default-features = false }
 eggnet-tls = { version = "=0.2.0" }
 # Opt-in inbound HTTP/2 serving authority (M015A/M015B). `default-features =
