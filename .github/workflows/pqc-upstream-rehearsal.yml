@@ -1,0 +1,48 @@
+name: eggreplay staged upstream compatibility rehearsal
+on:
+  push:
+    branches: [work/pqc-upstream-rehearsal]
+    paths: [.github/workflows/pqc-upstream-rehearsal.yml]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: fcf8ac3fb797062a73c5c9cbd57abc9ce59ece2c
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@6bed0761d98439e5a578e2877258200ad565ba87
+        with:
+          toolchain: "1.89.0"
+      - name: Resolve exact staged sources, preserving existing features
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("Cargo.toml")
+          s = p.read_text()
+          deps = {"eggfetch-core":["eggfetch","4807aa17d3a986ccd43b47821133c9fac01242f2"],"eggserve-primitives":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-server":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-core":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggnet-tls":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggress-outbound":["eggress","94106863883144006c3c9c586c72d44f7ef424c7"]}
+          for name, (repo, rev) in deps.items():
+              pattern = r'(?m)^(' + re.escape(name) + r' = )(.+)$'
+              def replace(m):
+                  value = m.group(2)
+                  source = 'git = "https://github.com/eggstack/' + repo + '.git", rev = "' + rev + '"'
+                  if value.startswith('"'):
+                      return m.group(1) + '{ ' + source + ' }'
+                  value, count = re.subn(r'version = "[^"]+"', source, value)
+                  assert count == 1
+                  return m.group(1) + value
+              s, count = re.subn(pattern, replace, s)
+              assert count == 1, name
+          p.write_text(s)
+          PY
+          git diff -- 'Cargo.toml'
+          cargo update --workspace
+          cargo tree --workspace | grep -E 'egg(fetch|serve|ress)|eggnet-tls' | sort -u
+      - name: Compile-only compatibility gate (no network service invocation)
+        run: |
+          cargo check --locked --workspace --all-targets --all-features
+          cargo check --locked --workspace --all-targets
