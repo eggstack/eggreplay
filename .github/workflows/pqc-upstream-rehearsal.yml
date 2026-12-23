@@ -25,7 +25,7 @@ jobs:
           import re
           p = Path("Cargo.toml")
           s = p.read_text()
-          deps = {"eggfetch-core":["eggfetch","4807aa17d3a986ccd43b47821133c9fac01242f2"],"eggserve-primitives":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-server":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-core":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggnet-tls":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggress-outbound":["eggress","94106863883144006c3c9c586c72d44f7ef424c7"]}
+          deps = {"eggfetch-core":["eggfetch","4807aa17d3a986ccd43b47821133c9fac01242f2"],"eggserve-primitives":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-server":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggserve-core":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggnet-tls":["eggserve","06ef86dfd49ea00cff165cc2ea22dd9c22fcfeff"],"eggress-outbound":["eggress","9966514a4cdbbd827def95e375ef93970f522dfc"]}
           for name, (repo, rev) in deps.items():
               pattern = r'(?m)^(' + re.escape(name) + r' = )(.+)$'
               def replace(m):
@@ -38,12 +38,104 @@ jobs:
                   return m.group(1) + value
               s, count = re.subn(pattern, replace, s)
               assert count == 1, name
+          s = s.replace('"tls-native-roots"]','"tls-native-roots", "tls-aws-lc-pqc"]')
+          assert 'tls-aws-lc-pqc' in s
           p.write_text(s)
           PY
           git diff -- 'Cargo.toml'
           cargo update --workspace
           cargo tree --workspace | grep -E 'egg(fetch|serve|ress)|eggnet-tls' | sort -u
-      - name: Compile-only compatibility gate (no network service invocation)
+      - name: Prepare disposable local TLS fixtures
         run: |
-          cargo check --locked --workspace --all-targets --all-features
-          cargo check --locked --workspace --all-targets
+          D="$RUNNER_TEMP/probe-fixture"
+          mkdir -p "$D"
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj '/CN=Local probe test CA' -addext 'basicConstraints=critical,CA:TRUE' -keyout "$D/ca.key" -out "$D/ca.pem"
+          openssl req -newkey rsa:2048 -nodes -subj '/CN=127.0.0.1' -keyout "$D/leaf.key" -out "$D/leaf.csr"
+          printf '%s\n' 'subjectAltName=IP:127.0.0.1' 'extendedKeyUsage=serverAuth' > "$D/ext"
+          openssl x509 -req -in "$D/leaf.csr" -CA "$D/ca.pem" -CAkey "$D/ca.key" -CAcreateserial -days 1 -extfile "$D/ext" -out "$D/leaf.pem"
+          openssl x509 -in "$D/leaf.pem" -outform DER -out "$D/leaf.der"
+          openssl pkcs8 -topk8 -nocrypt -in "$D/leaf.key" -outform DER -out "$D/key.der"
+          echo "PROBE_FIXTURE=$D" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          from pathlib import Path
+          p=Path("crates/eggreplay-http/src/regression.rs")
+          s=p.read_text()
+          marker="mod tests {\n"
+          assert s.count(marker)==1
+          pos=s.index(marker)+len(marker)
+          p.write_text(s[:pos]+r'''
+          async fn serve_probe_tls(hybrid: bool, success: bool) -> (u16, tokio::task::JoinHandle<()>) {
+              use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
+              use std::sync::Arc;
+              use tokio::io::{AsyncWriteExt, AsyncReadExt};
+              let path=std::path::PathBuf::from(std::env::var_os("PROBE_FIXTURE").unwrap());
+              let cert=CertificateDer::from(std::fs::read(path.join("leaf.der")).unwrap());
+              let key=PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(std::fs::read(path.join("key.der")).unwrap()));
+              let mut provider=if hybrid {rustls::crypto::aws_lc_rs::default_provider()} else {rustls::crypto::ring::default_provider()};
+              let expected=if hybrid {"X25519MLKEM768"} else {"X25519"};
+              provider.kx_groups.retain(|group| format!("{:?}",group.name())==expected);
+              assert_eq!(provider.kx_groups.len(),1);
+              let mut cfg=rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+                  .with_protocol_versions(&[&rustls::version::TLS13]).unwrap()
+                  .with_no_client_auth().with_single_cert(vec![cert],key).unwrap();
+              cfg.alpn_protocols=vec![b"http/1.1".to_vec()];
+              let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+              let port=listener.local_addr().unwrap().port();
+              let handle=tokio::spawn(async move {
+                  let (raw,_)=tokio::time::timeout(Duration::from_secs(5),listener.accept()).await.unwrap().unwrap();
+                  let tls=tokio::time::timeout(Duration::from_secs(5),tokio_rustls::TlsAcceptor::from(Arc::new(cfg)).accept(raw)).await.unwrap();
+                  if !success {
+                      let err=tls.err().expect("untrusted certificate accepted");
+                      assert!(matches!(err.get_ref().and_then(|s|s.downcast_ref::<rustls::Error>()),Some(rustls::Error::AlertReceived(rustls::AlertDescription::UnknownCA))),"{err:?}");
+                      return;
+                  }
+                  let mut tls=tls.unwrap();
+                  let group=format!("{:?}",tls.get_ref().1.negotiated_key_exchange_group().unwrap().name());
+                  assert_eq!(group,expected);
+                  eprintln!("probe wire group={group}");
+                  let mut req=Vec::new();
+                  let mut buf=[0;1024];
+                  while !req.windows(4).any(|w|w==b"\r\n\r\n") {
+                      let n=tls.read(&mut buf).await.unwrap(); assert!(n>0); req.extend_from_slice(&buf[..n]); assert!(req.len()<16384);
+                  }
+                  tls.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok").await.unwrap();
+                  tls.shutdown().await.unwrap();
+              });
+              (port,handle)
+          }
+
+          #[tokio::test]
+          async fn pqc_actual_candidate_https() {
+              for hybrid in [false,true] {
+                  for trusted in [false,true] {
+                      let (port,peer)=serve_probe_tls(hybrid,trusted).await;
+                      let mut builder=Client::builder().retry_canceled_requests(false);
+                      if trusted {
+                          let path=std::path::PathBuf::from(std::env::var_os("PROBE_FIXTURE").unwrap());
+                          builder=builder.tls_config(eggfetch_core::tls::TlsConfig::builder()
+                              .additional_ca_certificate_path(path.join("ca.pem")).unwrap().build());
+                      }
+                      let client=builder.build();
+                      let target: Uri=format!("https://127.0.0.1:{port}").parse().unwrap();
+                      let req=test_request("fixture.invalid","/synthetic");
+                      let observation=execute_candidate(&client,&req,b"",&target,1024,None).await.unwrap();
+                      if trusted {
+                          assert_eq!(observation.response_body,b"ok");
+                          assert!(matches!(observation.flow.outcome,FlowOutcome::Response(_)));
+                      } else {
+                          assert!(observation.response_body.is_empty());
+                          assert!(matches!(observation.flow.outcome,FlowOutcome::Error(_)));
+                      }
+                      peer.await.unwrap();
+                  }
+              }
+          }
+          '''+s[pos:])
+          PY
+          cargo fmt --all
+      - name: Actual synthetic TLS candidate and recording semantics
+        run: |
+          cargo test --locked -p eggreplay-http --all-features --lib pqc_actual_candidate_https -- --nocapture
+          cargo test --locked -p eggreplay-http --all-features --lib candidate_never_forwards_fixture_host_framing_or_proxy_credentials
+          cargo test --locked -p eggreplay-http --all-features --lib records_response_body_without_buffering_in_flow_model
+          cargo test --locked -p eggreplay-http --all-features --lib cancellation_during_upload_leaves_no_flow_or_orphan
