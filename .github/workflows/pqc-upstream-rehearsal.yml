@@ -82,8 +82,8 @@ jobs:
               let listener=tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
               let port=listener.local_addr().unwrap().port();
               let handle=tokio::spawn(async move {
-                  let (raw,_)=tokio::time::timeout(Duration::from_secs(5),listener.accept()).await.unwrap().unwrap();
-                  let tls=tokio::time::timeout(Duration::from_secs(5),tokio_rustls::TlsAcceptor::from(Arc::new(cfg)).accept(raw)).await.unwrap();
+                  let (raw,_)=tokio::time::timeout(std::time::Duration::from_secs(5),listener.accept()).await.unwrap().unwrap();
+                  let tls=tokio::time::timeout(std::time::Duration::from_secs(5),tokio_rustls::TlsAcceptor::from(Arc::new(cfg)).accept(raw)).await.unwrap();
                   if !success {
                       let err=tls.err().expect("untrusted certificate accepted");
                       assert!(matches!(err.get_ref().and_then(|s|s.downcast_ref::<rustls::Error>()),Some(rustls::Error::AlertReceived(rustls::AlertDescription::UnknownCA))),"{err:?}");
