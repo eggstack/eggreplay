@@ -22,27 +22,11 @@ yanked = "deny"
 # deliberately no severity threshold and no blanket `ignore = ["*"]`: any new
 # vulnerability fails the job.
 #
-# `rsa` and `russh` are lockfile-only. `Cargo.lock` records them because
-# Eggress's optional SSH transport exists, but no EggReplay feature graph
-# activates that transport (`cargo tree -i rsa` / `-i russh` are empty, and the
-# `dependency-boundary` lane asserts the narrow Eggress profile stays SSH-free).
-# cargo-deny therefore reports `advisory-not-detected` warnings for these three
-# entries — expected, and the evidence that the exception is inert. They are
-# kept in-tree so the disposition is reviewable, and so that a future transport
-# change that makes them reachable must remove them explicitly (see step 4 of
-# M020's sequencing). If those warnings disappear after a lockfile change, an
-# ignored advisory became reachable — RUSTSEC-2026-0492 is 7.5 high — so
-# re-review before merging.
+# M024 adopts the released Eggress 1.0.14 optional SSH closure with patched
+# rsa and russh versions, so its three historical exceptions are removed.
+# SSH stays inactive in every EggReplay feature graph; the dependency-boundary
+# and protocol-boundary lanes remain required. No new exception is introduced.
 ignore = [
-  # Package: rsa 0.10.0-rc.18 (via russh). Owner: maintainers.
-  # Removal: the planned Eggress transport change that adopts patched russh/rsa.
-  { id = "RUSTSEC-2023-0071", reason = "rsa 0.10.0-rc.18 is lockfile-only through the optional Eggress SSH path, never in an EggReplay feature graph, and the 0.10.0-rc line has no fixed release. Owner: maintainers. Remove when Eggress adopts a patched rsa in a planned transport change." },
-  # Package: russh 0.62.7. Owner: maintainers.
-  # Removal: the planned Eggress transport change that adopts patched russh.
-  { id = "RUSTSEC-2026-0495", reason = "russh 0.62.7 is lockfile-only through the optional Eggress SSH path; the Eggress 1.0.x adapter constrains russh to 0.62.x, and no EggReplay feature enables the SSH transport. Owner: maintainers. Remove when Eggress adopts a patched russh." },
-  # Package: russh 0.62.7 (7.5 high). Owner: maintainers.
-  # Removal: the planned Eggress transport change that adopts patched russh.
-  { id = "RUSTSEC-2026-0492", reason = "russh 0.62.7 is lockfile-only through the optional Eggress SSH path and is unreachable from every EggReplay feature graph, including --all-features. Owner: maintainers. Remove when Eggress adopts a patched russh; do not activate the SSH path before then." },
   # Package: chrono 0.4.45. Owner: maintainers.
   # Removal: the planned `time` migration described in
   # docs/chrono-dependency-decision.md.
