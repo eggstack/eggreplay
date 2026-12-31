@@ -35,6 +35,11 @@ Match the upstream release's repaired signing-closure floor with
 version changes: `p521 0.14.1`, `ecdsa 0.17.1`, and `elliptic-curve 0.14.3`.
 The SSH path remains lock-only, so this is a dependency-hygiene measure, not
 evidence of vulnerable signing use or an expanded feature profile.
+Preserve the baseline `tempfile 3.27.0` lock edge to `getrandom 0.4.3`:
+the precise P-521 resolver pass selected the alternative `0.3.4` edge for
+the unchanged tempfile artifact. The existing compatible choice is restored
+to avoid unrelated product-graph drift; the exact locked native gates must
+validate this reconciliation.
 
 The published release is not itself a claim that EggReplay supports a new
 PQC, H3, SSH or CNSA profile. Any such support belongs in separate bounded
