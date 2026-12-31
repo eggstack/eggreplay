@@ -61,22 +61,6 @@ impl std::fmt::Display for RecordMode {
     }
 }
 
-#[cfg(test)]
-mod record_mode_tests {
-    use super::*;
-
-    #[test]
-    fn network_access_is_explicit_and_once_seals_existing_fixture() {
-        assert!(RecordMode::Sealed.resolve(false, true).is_err());
-        assert!(RecordMode::AppendNew.resolve(false, false).is_err());
-        let once = RecordMode::Once.resolve(false, true).unwrap();
-        assert!(once.upstream_enabled);
-        let existing = RecordMode::Once.resolve(true, true).unwrap();
-        assert_eq!(existing.mode, RecordMode::Sealed);
-        assert!(!existing.upstream_enabled);
-    }
-}
-
 /// Output presentation format.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
@@ -172,4 +156,20 @@ pub struct Config {
     /// Default output format.
     #[serde(default)]
     pub output: OutputFormat,
+}
+
+#[cfg(test)]
+mod record_mode_tests {
+    use super::*;
+
+    #[test]
+    fn network_access_is_explicit_and_once_seals_existing_fixture() {
+        assert!(RecordMode::Sealed.resolve(false, true).is_err());
+        assert!(RecordMode::AppendNew.resolve(false, false).is_err());
+        let once = RecordMode::Once.resolve(false, true).unwrap();
+        assert!(once.upstream_enabled);
+        let existing = RecordMode::Once.resolve(true, true).unwrap();
+        assert_eq!(existing.mode, RecordMode::Sealed);
+        assert!(!existing.upstream_enabled);
+    }
 }

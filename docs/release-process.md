@@ -59,7 +59,7 @@ is the complete list: 14 exactly-pinned entries and one caret range.
 | `eggserve-primitives` | `=0.2.3` | inbound serving primitives |
 | `eggserve-server` | `=0.4.0` | inbound serving runtime |
 | `eggserve-core` | `=0.4.0` | optional, inbound H2 only |
-| `eggress-outbound` | `=1.0.12` | `pproxy-compat` only |
+| `eggress-outbound` | `=1.0.14` | `pproxy-compat` only |
 | `eggnet-tls` | `=0.2.0` | TLS identity and trust |
 | `rustls` | `=0.23.48` | TLS |
 | `tokio-rustls` | `=0.26.6` | TLS |

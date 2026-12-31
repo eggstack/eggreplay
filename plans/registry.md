@@ -86,6 +86,11 @@ boundary, and ADR 0008 owns interception security/transport ownership.
 
 ### Current execution gate
 
+M024 is implemented pending ordinary hosted qualification: the declared
+`eggress-outbound` pin and coordinated lock closure move to released 1.0.14;
+no route feature or other declared pin changes. The three obsolete lock-only
+SSH advisory exceptions are removed. See the M024 plan below.
+
 M011 and M011A–M011F are closed. The qualifying WebSocket run is
 `35880303725` on `63d9e6c`; Linux stable, Linux Rust 1.89, and macOS ran
 132 tests, while Windows ran 130 because two symlink-construction tests are
@@ -401,3 +406,4 @@ Hosted-CI-gated plans remain open until their required remote evidence is
 green.
 
  Historical closure records remain immutable audit artifacts.
+| M024 | `implementation/corrective/m024-eggress-1-0-14-registry-adoption.md` | implemented | M022F, M023 | published Eggress 1.0.14 route dependency and patched lock-only SSH closure; existing narrow features and hosted gates retained |
