@@ -1,0 +1,82 @@
+name: EggReplay registry EggFetch 0.5 rehearsal
+on:
+  push:
+    branches: [work/eggfetch-050-registry-rehearsal]
+    paths: [.github/workflows/eggfetch-050-rehearsal.yml]
+permissions:
+  contents: read
+jobs:
+  resolver-and-loopback:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 61c1ca3e826871e14cb3753078356c3cd12e1e97
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
+        with:
+          toolchain: '1.89.0'
+          components: rustfmt, clippy
+      - name: Resolve exactly published registry candidate without feature changes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("Cargo.toml")
+          original = p.read_text()
+          old = 'eggfetch-core = { version = "0.2.2", default-features = false, features = ["native-http1", "high-level-url", "tls-rustls", "tls-native-roots"] }'
+          assert original.count(old) == 1
+          p.write_text(original.replace(old, old.replace('"0.2.2"', '"0.5.0"')))
+          PY
+          cargo update -p eggfetch-core@0.2.2 --precise 0.5.0
+          rustc -Vv
+          git diff --stat -- Cargo.toml Cargo.lock
+          python3 - <<'PY'
+          import hashlib, pathlib, tomllib
+          p = pathlib.Path("Cargo.lock")
+          raw = p.read_bytes()
+          data = tomllib.loads(raw.decode())
+          selected = [pkg for pkg in data["package"] if pkg["name"] == "eggfetch-core"]
+          assert len(selected) == 1, selected
+          pkg = selected[0]
+          assert pkg["version"] == "0.5.0" and pkg["source"] == "registry+https://github.com/rust-lang/crates.io-index"
+          assert pkg["checksum"] == "9b7cbb546e1b770b76e5ee35f84ae502596741d018fecc4cd85efa4a6f5bfe00"
+          assert not any(item.get("source", "").startswith("git+") for item in data["package"])
+          print("LOCK_SHA256", hashlib.sha256(raw).hexdigest(), flush=True)
+          print("LOCK_BEGIN", flush=True)
+          for line in raw.decode().splitlines():
+              print("LOCK:" + line, flush=True)
+          print("LOCK_END", flush=True)
+          for item in data["package"]:
+              if item["name"] == "eggfetch-http-connect":
+                  print("CONNECT_PARSER", item["version"], item.get("checksum"))
+          PY
+          cargo tree -p eggreplay-http --no-default-features --features direct --edges normal --prefix none > /tmp/eggreplay-direct-tree.txt
+          cargo tree -p eggreplay-http --features eggress --edges normal --prefix none > /tmp/eggreplay-route-tree.txt
+          cargo tree -p eggreplay-http --features eggress --edges features --invert eggfetch-core > /tmp/eggreplay-features.txt
+          cat /tmp/eggreplay-features.txt
+          if grep -E '^(eggserve-core|eggserve-static|eggserve-h3|quinn|h3|h3-quinn|aws-lc-rs) ' /tmp/eggreplay-direct-tree.txt; then
+            echo 'ordinary direct graph unexpectedly broadened' >&2
+            exit 1
+          fi
+      - name: Compile existing feature slices
+        run: |
+          cargo check --locked -p eggreplay-http --all-targets --no-default-features --features direct
+          cargo check --locked -p eggreplay-http --all-targets --features eggserve,eggress,websocket,h2
+          cargo check --locked -p eggreplay-intercept --all-targets
+      - name: Controlled direct and routed H1 adapter witnesses
+        run: |
+          cargo test --locked -p eggreplay-http --features eggserve,eggress,websocket --test v01_qualification eggfetch_high_level_101_exposes_owned_stream_and_preserves_leading_data -- --exact
+          cargo test --locked -p eggreplay-http --features eggserve,eggress,websocket --test v01_qualification eggress_dialed_101_returns_owned_stream_without_direct_fallback -- --exact
+          cargo test --locked -p eggreplay-http --features eggserve,eggress,websocket --test v01_qualification eggress_upgrade_route_failure_never_falls_back_to_direct -- --exact
+          cargo test --locked -p eggreplay-http --features eggserve,eggress,websocket --test v01_qualification qual_08_unknown_length_chunked_response_recorded -- --exact
+          cargo test --locked -p eggreplay-http --features eggserve,eggress,websocket --test v01_qualification qual_12_tls_to_plaintext_fails_safely -- --exact
+      - name: Controlled explicit proxy, trust and routed CONNECT witnesses
+        run: |
+          cargo test --locked -p eggreplay-intercept --test mitm mitm_interoperates_with_eggfetch_client_through_proxy -- --exact
+          cargo test --locked -p eggreplay-intercept --test mitm mitm_keeps_upstream_certificate_failures_as_failures -- --exact
+          cargo test --locked -p eggreplay-intercept --test mitm mitm_keeps_upstream_hostname_failures_as_failures -- --exact
+          cargo test --locked -p eggreplay-intercept --test mitm mitm_routes_upstream_through_eggress_with_logical_origin_intact -- --exact
+          cargo test --locked -p eggreplay-intercept --test mitm mitm_routed_failure_never_falls_back_to_direct -- --exact
