@@ -407,3 +407,5 @@ green.
 
  Historical closure records remain immutable audit artifacts.
 | M024 | `implementation/corrective/m024-eggress-1-0-14-registry-adoption.md` | implemented | M022F, M023 | published Eggress 1.0.14 route dependency and patched lock-only SSH closure; existing narrow features and hosted gates retained |
+
+| M025 | `implementation/corrective/m025-eggfetch-0-5-0-registry-adoption.md` | implemented | M022F, M024 (approved landed) | published EggFetch 0.5.0 with unchanged transport/trust policies; exact native gates pending |
