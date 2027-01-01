@@ -69,7 +69,7 @@ is the complete list: 14 exactly-pinned entries and one caret range.
 | `prost` | `=0.14.6` | protobuf runtime |
 | `prost-types` | `=0.14.6` | protobuf types |
 | `tower` | `=0.5.3` | service utilities |
-| `eggfetch-core` | `0.2.2` (caret; resolved by `Cargo.lock`) | outbound client |
+| `eggfetch-core` | `0.5.0` (caret; resolved by `Cargo.lock`) | outbound client |
 
 A transport version bump is a plan with a closure record, not a `cargo update`.
 The pin form decides how a bump arrives, not whether it needs a plan: an
